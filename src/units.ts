@@ -107,12 +107,23 @@ function isAmount(value: number): boolean {
 }
 
 /**
+ * The checks a result needs on the way out. A finite input can still overflow
+ * (1e303 g is 1e309 µg), and Infinity is no more an amount than NaN is. `+ 0`
+ * turns -0 into 0: -0 passes `>= 0`, JSON.parse('-0') yields it, and
+ * Intl.NumberFormat would render it as "-0".
+ */
+function asAmount(result: number): number | undefined {
+  const normalised = result + 0
+  return Number.isFinite(normalised) ? normalised : undefined
+}
+
+/**
  * Converts `value`, stated in `unit`, to the canonical unit of `key` (§6).
  *
  * `form` is required for vitamins A and E in IU and rejected everywhere else.
  * Returns undefined — never 0 — when the conversion is refused: the unit does not
- * fit the nutrient, there is no sourced factor, or the value is not a
- * non-negative finite number.
+ * fit the nutrient, there is no sourced factor, or the value or the result is
+ * not a non-negative finite number.
  */
 export function toCanonical(
   key: NutrientKey,
@@ -122,7 +133,7 @@ export function toCanonical(
 ): number | undefined {
   if (!isAmount(value)) return undefined
   const factor = canonicalPer(key, unit, form)
-  return factor === undefined ? undefined : value * factor
+  return factor === undefined ? undefined : asAmount(value * factor)
 }
 
 /**
@@ -137,7 +148,7 @@ export function fromCanonical(
 ): number | undefined {
   if (!isAmount(value)) return undefined
   const factor = canonicalPer(key, unit, form)
-  return factor === undefined ? undefined : value / factor
+  return factor === undefined ? undefined : asAmount(value / factor)
 }
 
 /**
@@ -148,7 +159,7 @@ export function fromCanonical(
 export function saltFromSodium(value: number, unit: IncomingUnit): number | undefined {
   // Salt's canonical unit is grams, so this is the sodium mass in grams.
   const sodiumGrams = toCanonical('salt', value, unit)
-  return sodiumGrams === undefined ? undefined : sodiumGrams * SALT_PER_SODIUM
+  return sodiumGrams === undefined ? undefined : asAmount(sodiumGrams * SALT_PER_SODIUM)
 }
 
 /** The inverse of `saltFromSodium`: the sodium in `salt` grams, stated in `unit`. */

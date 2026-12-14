@@ -158,6 +158,14 @@ describe('toCanonical: refusals', () => {
   ])('refuses %s', (_label, key, unit, form) => {
     expect(toCanonical(key, 1, unit, form)).toBeUndefined()
   })
+
+  // A finite input can overflow: the largest double is about 1.8e308.
+  it.each<[string, NutrientKey, number, IncomingUnit]>([
+    ['1e303 g of iodine, which is 1e309 µg', 'iodine', 1e303, 'g'],
+    ['1e306 g of calcium, which is 1e309 mg', 'calcium', 1e306, 'g'],
+  ])('refuses %s', (_label, key, value, unit) => {
+    expect(toCanonical(key, value, unit)).toBeUndefined()
+  })
 })
 
 describe('fromCanonical', () => {
@@ -192,8 +200,37 @@ describe('fromCanonical', () => {
     expect(fromCanonical(key, value, unit, form)).toBeUndefined()
   })
 
+  // A finite input can overflow: the largest double is about 1.8e308.
+  it.each<[string, NutrientKey, number, IncomingUnit]>([
+    ['1e306 mg of calcium as µg, which is 1e309', 'calcium', 1e306, 'µg'],
+    ['1e308 kcal as kJ, which is 4.184e308', 'energy', 1e308, 'kJ'],
+    ['1e307 µg of vitamin D as IU, which is 4e308', 'vitaminD', 1e307, 'IU'],
+  ])('refuses %s', (_label, key, value, unit) => {
+    expect(fromCanonical(key, value, unit)).toBeUndefined()
+  })
+
   it('keeps zero', () => {
     expect(fromCanonical('energy', 0, 'kJ')).toBe(0)
+  })
+})
+
+// -0 passes a `>= 0` check and JSON.parse('-0') produces it, but it formats as
+// "-0". toBe compares with Object.is, so it tells -0 from 0.
+describe('negative zero comes back as zero', () => {
+  it.each<[NutrientKey, IncomingUnit, NutrientForm | undefined]>([
+    ['protein', 'g', undefined],
+    ['calcium', 'g', undefined],
+    ['energy', 'kJ', undefined],
+    ['vitaminD', 'IU', undefined],
+    ['vitaminA', 'IU', 'retinol'],
+  ])('%s in %s (%s)', (key, unit, form) => {
+    expect(toCanonical(key, -0, unit, form)).toBe(0)
+    expect(fromCanonical(key, -0, unit, form)).toBe(0)
+  })
+
+  it.each<IncomingUnit>(['g', 'mg', 'µg'])('salt and sodium in %s', (unit) => {
+    expect(saltFromSodium(-0, unit)).toBe(0)
+    expect(sodiumFromSalt(-0, unit)).toBe(0)
   })
 })
 
@@ -251,6 +288,7 @@ describe('salt and sodium', () => {
     ['NaN', Number.NaN, 'g'],
     ['a negative amount', -1, 'g'],
     ['Infinity', Number.POSITIVE_INFINITY, 'mg'],
+    ['1e308 g, which is 2.5e308 g salt', 1e308, 'g'],
   ])('saltFromSodium refuses %s', (_label, value, unit) => {
     expect(saltFromSodium(value, unit)).toBeUndefined()
   })
@@ -260,6 +298,7 @@ describe('salt and sodium', () => {
     ['sodium into IU', 1, 'IU'],
     ['NaN', Number.NaN, 'g'],
     ['a negative amount', -1, 'g'],
+    ['1e308 g salt into µg, which is 4e313', 1e308, 'µg'],
   ])('sodiumFromSalt refuses %s', (_label, value, unit) => {
     expect(sodiumFromSalt(value, unit)).toBeUndefined()
   })
