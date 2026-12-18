@@ -1,0 +1,114 @@
+{
+  "status": "success",
+  "code": "90162602",
+  "result": {
+    "id": "product_found"
+  },
+  "product": {
+    "code": "90162602",
+    "product_name": "Red Bull Energy Drink",
+    "product_name_en": "Red Bull Energy Drink",
+    "serving_quantity": 250,
+    "serving_quantity_unit": "ml",
+    "nutrition": {
+      "aggregated_set": {
+        "per": "100g",
+        "preparation": "as_sold",
+        "nutrients": {
+          "carbohydrates": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 11,
+            "unit": "g"
+          },
+          "energy": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 194,
+            "unit": "kJ"
+          },
+          "energy-kcal": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 463,
+            "unit": "kcal"
+          },
+          "energy-kj": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 194,
+            "unit": "kJ"
+          },
+          "fat": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 0,
+            "unit": "g"
+          },
+          "pantothenic-acid": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 0.002,
+            "unit": "g"
+          },
+          "proteins": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 0,
+            "unit": "g"
+          },
+          "salt": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 0.1,
+            "unit": "g"
+          },
+          "saturated-fat": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 0,
+            "unit": "g"
+          },
+          "sodium": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 0.04,
+            "unit": "g"
+          },
+          "sugars": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 11,
+            "unit": "g"
+          },
+          "vitamin-pp": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 0.008,
+            "unit": "g"
+          }
+        }
+      },
+      "input_sets": [
+        {
+          "source": "packaging",
+          "per": "100g",
+          "preparation": "as_sold",
+          "nutrients": {}
+        },
+        {
+          "source": "packaging",
+          "per": "100ml",
+          "preparation": "as_sold",
+          "nutrients": {}
+        },
+        {
+          "source": "estimate",
+          "per": "100g",
+          "preparation": "as_sold",
+          "nutrients": {}
+        }
+      ]
+    }
+  }
+}

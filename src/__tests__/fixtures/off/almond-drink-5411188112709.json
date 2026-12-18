@@ -1,0 +1,291 @@
+{
+  "status": "success",
+  "code": "5411188112709",
+  "result": {
+    "id": "product_found"
+  },
+  "product": {
+    "code": "5411188112709",
+    "product_name": "Geröstete Mandel Ohne Zucker",
+    "product_name_de": "Geröstete Mandel Ohne Zucker",
+    "product_name_en": "Geröstete Mandel Ohne Zucker",
+    "serving_quantity": 100,
+    "serving_quantity_unit": "g",
+    "nutrition": {
+      "aggregated_set": {
+        "per": "100g",
+        "preparation": "as_sold",
+        "nutrients": {
+          "beta-carotene": {
+            "source": "estimate",
+            "source_index": 3,
+            "modifier": "~",
+            "value": 8.64e-8,
+            "unit": "g"
+          },
+          "calcium": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 0.12,
+            "unit": "g"
+          },
+          "carbohydrates": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 0,
+            "unit": "g"
+          },
+          "chloride": {
+            "source": "estimate",
+            "source_index": 3,
+            "modifier": "~",
+            "value": 0.08805,
+            "unit": "g"
+          },
+          "copper": {
+            "source": "estimate",
+            "source_index": 3,
+            "modifier": "~",
+            "value": 3.83181e-5,
+            "unit": "g"
+          },
+          "energy": {
+            "source": "packaging",
+            "source_index": 0,
+            "modifier": "~",
+            "value": 51.6,
+            "unit": "kJ"
+          },
+          "energy-kcal": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 15,
+            "unit": "kcal"
+          },
+          "energy-kj": {
+            "source": "packaging",
+            "source_index": 0,
+            "modifier": "~",
+            "value": 51.6,
+            "unit": "kJ"
+          },
+          "fat": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 1.1,
+            "unit": "g"
+          },
+          "fiber": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 0.3,
+            "unit": "g"
+          },
+          "iodine": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 2.25e-5,
+            "unit": "g"
+          },
+          "iron": {
+            "source": "estimate",
+            "source_index": 3,
+            "modifier": "~",
+            "value": 9.9207e-5,
+            "unit": "g"
+          },
+          "magnesium": {
+            "source": "estimate",
+            "source_index": 3,
+            "modifier": "~",
+            "value": 0.007360647,
+            "unit": "g"
+          },
+          "manganese": {
+            "source": "estimate",
+            "source_index": 3,
+            "modifier": "~",
+            "value": 4.0519146e-5,
+            "unit": "g"
+          },
+          "pantothenic-acid": {
+            "source": "estimate",
+            "source_index": 3,
+            "modifier": "~",
+            "value": 6.696e-6,
+            "unit": "g"
+          },
+          "phosphorus": {
+            "source": "estimate",
+            "source_index": 3,
+            "modifier": "~",
+            "value": 0.0103896,
+            "unit": "g"
+          },
+          "phylloquinone": {
+            "source": "estimate",
+            "source_index": 3,
+            "modifier": "~",
+            "value": 0,
+            "unit": "g"
+          },
+          "potassium": {
+            "source": "estimate",
+            "source_index": 3,
+            "modifier": "~",
+            "value": 0.015078969,
+            "unit": "g"
+          },
+          "proteins": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 0.5,
+            "unit": "g"
+          },
+          "salt": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 0.15,
+            "unit": "g"
+          },
+          "saturated-fat": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 0.1,
+            "unit": "g"
+          },
+          "sodium": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 0.15,
+            "unit": "g"
+          },
+          "sugars": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 0,
+            "unit": "g"
+          },
+          "vitamin-a": {
+            "source": "estimate",
+            "source_index": 3,
+            "modifier": "~",
+            "value": 7.128e-9,
+            "unit": "g"
+          },
+          "vitamin-b1": {
+            "source": "estimate",
+            "source_index": 3,
+            "modifier": "~",
+            "value": 4.104e-6,
+            "unit": "g"
+          },
+          "vitamin-b12": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 3.8e-7,
+            "unit": "g"
+          },
+          "vitamin-b2": {
+            "source": "packaging",
+            "source_index": 2,
+            "value": 0.0002,
+            "unit": "g"
+          },
+          "vitamin-b6": {
+            "source": "estimate",
+            "source_index": 3,
+            "modifier": "~",
+            "value": 2.592e-6,
+            "unit": "g"
+          },
+          "vitamin-c": {
+            "source": "estimate",
+            "source_index": 3,
+            "modifier": "~",
+            "value": 0,
+            "unit": "g"
+          },
+          "vitamin-d": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 7.5e-7,
+            "unit": "g"
+          },
+          "vitamin-e": {
+            "source": "packaging",
+            "source_index": 0,
+            "value": 0.0018,
+            "unit": "g"
+          },
+          "vitamin-pp": {
+            "source": "estimate",
+            "source_index": 3,
+            "modifier": "~",
+            "value": 7.56e-5,
+            "unit": "g"
+          },
+          "zinc": {
+            "source": "estimate",
+            "source_index": 3,
+            "modifier": "~",
+            "value": 7.45503e-5,
+            "unit": "g"
+          }
+        }
+      },
+      "input_sets": [
+        {
+          "source": "packaging",
+          "per": "100g",
+          "preparation": "as_sold",
+          "nutrients": {
+            "vitamin-e": {
+              "value": 0.0018,
+              "unit": "g"
+            }
+          }
+        },
+        {
+          "source": "packaging",
+          "per": "100ml",
+          "preparation": "as_sold",
+          "nutrients": {
+            "vitamin-e": {
+              "value": 0.0018,
+              "unit": "g"
+            }
+          }
+        },
+        {
+          "source": "packaging",
+          "per": "serving",
+          "preparation": "as_sold",
+          "nutrients": {
+            "vitamin-e": {
+              "value": 0.0018,
+              "unit": "g"
+            }
+          }
+        },
+        {
+          "source": "estimate",
+          "per": "100g",
+          "preparation": "as_sold",
+          "nutrients": {
+            "vitamin-a": {
+              "modifier": "~",
+              "value": 7.128e-9,
+              "unit": "g"
+            },
+            "vitamin-e": {
+              "modifier": "~",
+              "value": 0.00051408,
+              "unit": "g"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
