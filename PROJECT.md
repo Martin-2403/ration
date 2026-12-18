@@ -259,9 +259,9 @@ stored **per 100g by mass**, plus a serving weight for per-serving conversion.
 - Vitamin D: 1 µg = 40 IU (stable).
 - **Vitamins A and E: form-dependent** (retinol vs beta-carotene; natural RRR- vs
   synthetic all-rac α-tocopherol). No single safe IU factor. **[resolved, #18]**
-  Vitamin A is held as µg RAE. IU converts only with a stated form that IOM
-  gives a factor for (retinol, dietary β-carotene, RRR- and all-rac-α-tocopherol),
-  sourced in `units.ts`. An unknown form, or supplement β-carotene, is refused
+  Vitamin A is held as µg RAE, vitamin E as mg α-tocopherol. IU converts only
+  with a stated form that IOM gives a factor for (retinol, dietary β-carotene,
+  RRR- and all-rac-α-tocopherol), sourced in `units.ts`. An unknown form, or supplement β-carotene, is refused
   rather than guessed.
 - Every raw value carries its incoming `unit`; a normalization function converts
   to canonical on the way in. Never store mixed units.

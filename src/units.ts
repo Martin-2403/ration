@@ -44,8 +44,8 @@ function isMass(unit: IncomingUnit | CanonicalUnit): unit is MassUnit {
 /**
  * Canonical units per IU, for each nutrient and form with a sourced factor. The
  * factor is in the nutrient's canonical unit: µg for vitamins A and D (µg RAE
- * for A), mg for vitamin E (the IOM factors give mg α-tocopherol). Anything
- * absent here is refused.
+ * for A), mg α-tocopherol for vitamin E, which is what the IOM factors give.
+ * Anything absent here is refused.
  */
 const IU_FACTORS: Partial<Record<NutrientKey, Partial<Record<NutrientForm | 'none', number>>>> = {
   // 1 µg = 40 IU (§6). Vitamin D needs no form.
