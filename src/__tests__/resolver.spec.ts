@@ -242,6 +242,93 @@ describe('a cached food with tracked nutrients never asked about', () => {
   })
 })
 
+// OFF has the product, but states its nutrition in a form the mapper cannot
+// read. OFF may well have values, so nothing is stored as unknown.
+const unreadable: [string, unknown][] = [
+  [
+    'a per-serving aggregate',
+    (() => {
+      const copy = structuredClone(nutella)
+      copy.product.nutrition.aggregated_set.per = 'serving'
+      return copy
+    })(),
+  ],
+  [
+    'no nutrition',
+    (() => {
+      const copy: Record<string, unknown> & { product: Record<string, unknown> } =
+        structuredClone(nutella)
+      delete copy.product.nutrition
+      return copy
+    })(),
+  ],
+]
+
+describe('a product whose nutrition cannot be read', () => {
+  it.each(unreadable)(
+    'stores a new product by identity alone after %s, and asks again next scan',
+    async (_, body) => {
+      const fetch: FetchMock = vi.fn<typeof globalThis.fetch>()
+      fetch.mockResolvedValueOnce(json(body)).mockResolvedValueOnce(json(nutella))
+
+      const result = await resolveBarcode(NUTELLA, ['fat', 'protein'], deps(fetch))
+
+      const stored = await foods.get(`off-${NUTELLA}`)
+      expect(stored).toMatchObject({ name: 'Nutella', barcode: NUTELLA, per100g: {} })
+      expect(result).toEqual({
+        kind: 'found',
+        origin: 'off',
+        incomplete: { kind: 'unreadable-nutrition' },
+        food: {
+          ...stored,
+          per100g: {
+            fat: { value: 0, source: 'unknown' },
+            protein: { value: 0, source: 'unknown' },
+          },
+        },
+      })
+
+      const again = await resolveBarcode(NUTELLA, ['fat', 'protein'], deps(fetch))
+
+      expect(fetch).toHaveBeenCalledTimes(2)
+      expect(again).toMatchObject({ kind: 'found', origin: 'cache+off' })
+      expect((await foods.get(`off-${NUTELLA}`))?.per100g.fat).toEqual({
+        value: 30.9,
+        source: 'off-manufacturer',
+        at: AT,
+      })
+    },
+  )
+
+  it.each(unreadable)(
+    'leaves a cached food’s gaps unstored after %s, and asks again next scan',
+    async (_, body) => {
+      await foods.put(cachedFood({ fat: { value: 1, source: 'user' } }))
+      const before = await foods.get(`off-${NUTELLA}`)
+      const fetch = fetchReturning(() => json(body))
+
+      const result = await resolveBarcode(NUTELLA, ['fat', 'protein'], deps(fetch))
+
+      expect(result).toEqual({
+        kind: 'found',
+        origin: 'cache',
+        incomplete: { kind: 'unreadable-nutrition' },
+        food: {
+          ...before,
+          per100g: {
+            fat: { value: 1, source: 'user' },
+            protein: { value: 0, source: 'unknown' },
+          },
+        },
+      })
+      expect(await foods.get(`off-${NUTELLA}`)).toEqual(before)
+
+      await resolveBarcode(NUTELLA, ['fat', 'protein'], deps(fetch))
+      expect(fetch).toHaveBeenCalledTimes(2)
+    },
+  )
+})
+
 // Each way of not hearing from OFF, with what the resolver must report. None
 // of them is "no such product" (#21).
 const failures: [string, Partial<ResolverDeps>, () => Response | Promise<Response>, unknown][] = [

@@ -80,10 +80,11 @@ describe('mapOffProduct: a recorded product', () => {
   // estimates (`estimate`, `~`) for the rest.
   const almond = mapOffProduct(almondDrink, '5411188112709', ALL, AT)
 
-  it('carries the identity and the serving weight in grams', () => {
+  it('carries the identity, the serving weight in grams, and that nutrition was read', () => {
     expect(almond?.barcode).toBe('5411188112709')
     expect(almond?.name).toBe('Geröstete Mandel Ohne Zucker')
     expect(almond?.servingWeight).toBe(100)
+    expect(almond?.nutritionRead).toBe(true)
   })
 
   it.each<[NutrientKey, number, Source]>([
@@ -522,6 +523,7 @@ describe('mapOffProduct: basis', () => {
     const product = mapOffProduct(edited(cocaCola, change), '5449000000996', ALL, AT)
     expect(product?.barcode).toBe('5449000000996')
     expect(product?.per100g).toEqual({})
+    expect(product?.nutritionRead).toBe(false)
   })
 })
 

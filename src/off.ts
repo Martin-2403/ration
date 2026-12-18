@@ -331,6 +331,13 @@ export interface OffProduct {
   barcode: string
   /** Canonical units, each value with its source. Absent means no usable data. */
   per100g: NutrientMap
+  /**
+   * Whether the response had nutrition this module could read: an as-sold
+   * aggregate per 100 g or 100 ml. When false, `per100g` is empty because of how
+   * OFF stated the figures (per serving, prepared, or not at all), not because
+   * OFF has none, so an absent nutrient must not be taken as "OFF had nothing".
+   */
+  nutritionRead: boolean
   /** Grams, only when OFF states the serving in grams. */
   servingWeight?: number
 }
@@ -382,8 +389,9 @@ export function mapOffProduct(
     }
   }
 
+  const nutritionRead = set !== undefined
   const servingWeight = servingGrams(product)
   return servingWeight === undefined
-    ? { name, barcode, per100g }
-    : { name, barcode, per100g, servingWeight }
+    ? { name, barcode, per100g, nutritionRead }
+    : { name, barcode, per100g, nutritionRead, servingWeight }
 }

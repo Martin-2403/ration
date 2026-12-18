@@ -42,6 +42,14 @@ export type OffFailure =
   /** The read budget is spent; nothing was sent. `retryAt` is epoch ms. */
   | { kind: 'rate-limited'; retryAt: number }
 
+/**
+ * Why a found food's gaps could not be filled from OFF. Besides the failures,
+ * OFF can answer with a product whose nutrition `off.ts` cannot read (stated per
+ * serving, prepared, or missing): OFF may well have values, so that is not "OFF
+ * had nothing" either.
+ */
+export type Incomplete = OffFailure | { kind: 'unreadable-nutrition' }
+
 export type ResolveResult =
   | {
       kind: 'found'
@@ -49,11 +57,11 @@ export type ResolveResult =
       /** Which tiers the values came from. */
       origin: 'seed' | 'cache' | 'off' | 'cache+off'
       /**
-       * Set when a cached food has tracked nutrients OFF was never asked about
-       * and it could not be asked now. They are unknown in `food`, but not
-       * stored, so a later scan asks again.
+       * Set when tracked nutrients OFF was never asked about, or never answered
+       * in a form we can read, could not be filled now. They are unknown in
+       * `food`, but not stored, so a later scan asks again.
        */
-      incomplete?: OffFailure
+      incomplete?: Incomplete
     }
   /** OFF says no product has this barcode, and nothing is cached. */
   | { kind: 'not-found' }
@@ -151,6 +159,17 @@ async function store(food: NewFood): Promise<Food> {
   return stored
 }
 
+/** A product new to the cache, keyed by the requested barcode (#171). */
+function newOffFood(barcode: string, product: OffProduct, per100g: NutrientMap): NewFood {
+  return {
+    id: `off-${barcode}`,
+    name: product.name,
+    barcode,
+    per100g,
+    ...(product.servingWeight === undefined ? {} : { servingWeight: product.servingWeight }),
+  }
+}
+
 const defaultDeps: Required<ResolverDeps> = {
   // Wrapped: a bare reference to `fetch` called off `window` throws "Illegal invocation".
   fetch: (input, init) => fetch(input, init),
@@ -199,6 +218,22 @@ export async function resolveBarcode(
 
   const product = answer.kind === 'product' ? answer.product : undefined
 
+  if (product && !product.nutritionRead) {
+    // OFF has the product but not nutrition we can read, so its gaps are not
+    // "OFF had nothing" and none is stored. A cached food is left as it was. A
+    // new product is stored by identity alone: a found food must be in the
+    // store for a log entry to reference it by id, and with every tracked
+    // nutrient absent the next scan asks OFF again.
+    const incomplete = { kind: 'unreadable-nutrition' } as const
+    const food = cached ?? (await store(newOffFood(barcode, product, {})))
+    return {
+      kind: 'found',
+      food: withUnknowns(food, tracked),
+      origin: cached ? 'cache' : 'off',
+      incomplete,
+    }
+  }
+
   // OFF answered, so what it had no value for is a stored unknown and is not
   // asked again.
   const filled: NutrientMap = {}
@@ -208,13 +243,7 @@ export async function resolveBarcode(
 
   if (!cached) {
     if (!product) return { kind: 'not-found' }
-    const food = await store({
-      id: `off-${barcode}`,
-      name: product.name,
-      barcode,
-      per100g: filled,
-      ...(product.servingWeight === undefined ? {} : { servingWeight: product.servingWeight }),
-    })
+    const food = await store(newOffFood(barcode, product, filled))
     return { kind: 'found', food, origin: 'off' }
   }
 
