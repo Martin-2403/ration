@@ -1,9 +1,17 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { VitePWA } from 'vite-plugin-pwa'
+
+// The app's version, read from package.json at build time so the User-Agent sent
+// to Open Food Facts cannot drift from what is deployed (#21). Read here rather
+// than imported in the app, which would pull package.json into its program.
+const { version } = JSON.parse(
+  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+) as { version: string }
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -79,6 +87,7 @@ export default defineConfig({
   define: {
     __VUE_I18N_LEGACY_API__: 'false',
     __INTLIFY_PROD_DEVTOOLS__: 'false',
+    __APP_VERSION__: JSON.stringify(version),
   },
   resolve: {
     alias: {

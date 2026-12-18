@@ -12,7 +12,7 @@
  * moving under us when a newer breaking version ships.
  *
  * Nothing here fetches. The HTTP client, User-Agent, throttling and status
- * handling are #171.
+ * handling live in `resolver.ts` (#171), which asks this module what a body means.
  */
 
 import type { NutrientKey, NutrientMap, NutrientValue, Source } from './data/nutrients'
@@ -311,11 +311,33 @@ function servingGrams(product: Json): number | undefined {
   return grams !== undefined && Number.isFinite(grams) && grams > 0 ? grams : undefined
 }
 
+/**
+ * Whether `json` is OFF's own answer that no product has this barcode:
+ * `status: "failure"` with `result.id: "product_not_found"`, which v3.6 sends
+ * with HTTP 404 (#20). Only this body counts. A 404 from anything else — a proxy,
+ * a moved endpoint — is a failure, and must not read as "no such product" (#21).
+ */
+export function isOffNotFound(json: unknown): boolean {
+  return (
+    isObject(json) &&
+    json.status === 'failure' &&
+    isObject(json.result) &&
+    json.result.id === 'product_not_found'
+  )
+}
+
 export interface OffProduct {
   name: string
   barcode: string
   /** Canonical units, each value with its source. Absent means no usable data. */
   per100g: NutrientMap
+  /**
+   * Whether the response had nutrition this module could read: an as-sold
+   * aggregate per 100 g or 100 ml. When false, `per100g` is empty because of how
+   * OFF stated the figures (per serving, prepared, or not at all), not because
+   * OFF has none, so an absent nutrient must not be taken as "OFF had nothing".
+   */
+  nutritionRead: boolean
   /** Grams, only when OFF states the serving in grams. */
   servingWeight?: number
 }
@@ -367,8 +389,9 @@ export function mapOffProduct(
     }
   }
 
+  const nutritionRead = set !== undefined
   const servingWeight = servingGrams(product)
   return servingWeight === undefined
-    ? { name, barcode, per100g }
-    : { name, barcode, per100g, servingWeight }
+    ? { name, barcode, per100g, nutritionRead }
+    : { name, barcode, per100g, nutritionRead, servingWeight }
 }
