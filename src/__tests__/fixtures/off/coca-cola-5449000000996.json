@@ -18,56 +18,92 @@
         "nutrients": {
           "carbohydrates": {
             "source": "packaging",
+            "source_index": 0,
             "value": 10.9,
             "unit": "g"
           },
           "energy": {
             "source": "packaging",
+            "source_index": 0,
             "value": 185,
             "unit": "kJ"
           },
           "energy-kcal": {
             "source": "packaging",
+            "source_index": 0,
             "value": 44,
             "unit": "kcal"
           },
           "energy-kj": {
             "source": "packaging",
+            "source_index": 0,
             "value": 185,
             "unit": "kJ"
           },
           "fat": {
             "source": "packaging",
+            "source_index": 0,
             "value": 0,
             "unit": "g"
           },
           "proteins": {
             "source": "packaging",
+            "source_index": 0,
             "value": 0,
             "unit": "g"
           },
           "salt": {
             "source": "packaging",
+            "source_index": 0,
             "value": 0,
             "unit": "g"
           },
           "saturated-fat": {
             "source": "packaging",
+            "source_index": 0,
             "value": 0,
             "unit": "g"
           },
           "sodium": {
             "source": "packaging",
+            "source_index": 0,
             "value": 0,
             "unit": "g"
           },
           "sugars": {
             "source": "packaging",
+            "source_index": 0,
             "value": 10.9,
             "unit": "g"
           }
         }
-      }
+      },
+      "input_sets": [
+        {
+          "source": "packaging",
+          "per": "100g",
+          "preparation": "as_sold",
+          "nutrients": {}
+        },
+        {
+          "source": "packaging",
+          "per": "100ml",
+          "preparation": "as_sold",
+          "nutrients": {}
+        },
+        {
+          "source": "packaging",
+          "per": "serving",
+          "preparation": "as_sold",
+          "nutrients": {}
+        },
+        {
+          "source": "estimate",
+          "per": "100g",
+          "preparation": "as_sold",
+          "nutrients": {}
+        }
+      ]
     }
   }
 }

@@ -26,6 +26,12 @@ interface Editable {
         preparation: string
         nutrients: Record<string, Record<string, unknown>>
       }
+      input_sets: {
+        source: string
+        per: string
+        preparation: string
+        nutrients: Record<string, Record<string, unknown>>
+      }[]
     }
   }
 }
@@ -45,14 +51,17 @@ const nutellaWith = (id: string, entry: Record<string, unknown>) =>
     nutrientsOf(copy)[id] = entry
   })
 
+// The barcode a caller asked for. Cases about nutrients do not depend on it.
+const REQUESTED = '4000000000000'
+
 const map = (json: unknown, tracked: readonly NutrientKey[] = ALL) =>
-  mapOffProduct(json, tracked, AT)?.per100g
+  mapOffProduct(json, REQUESTED, tracked, AT)?.per100g
 
 describe('offProductUrl', () => {
   it('pins v3.6 and asks only for the fields the mapper reads', () => {
     expect(offProductUrl('3017620422003')).toBe(
       'https://world.openfoodfacts.org/api/v3.6/product/3017620422003' +
-        '?fields=code,product_name,product_name_de,product_name_en,' +
+        '?fields=product_name,product_name_de,product_name_en,' +
         'serving_quantity,serving_quantity_unit,nutrition',
     )
   })
@@ -60,7 +69,7 @@ describe('offProductUrl', () => {
   it('cannot be steered off the product path by the barcode', () => {
     expect(offProductUrl('1/../x?y')).toBe(
       'https://world.openfoodfacts.org/api/v3.6/product/1%2F..%2Fx%3Fy' +
-        '?fields=code,product_name,product_name_de,product_name_en,' +
+        '?fields=product_name,product_name_de,product_name_en,' +
         'serving_quantity,serving_quantity_unit,nutrition',
     )
   })
@@ -69,7 +78,7 @@ describe('offProductUrl', () => {
 describe('mapOffProduct: a recorded product', () => {
   // Almond drink: packaging values for the declaration and several micros,
   // estimates (`estimate`, `~`) for the rest.
-  const almond = mapOffProduct(almondDrink, ALL, AT)
+  const almond = mapOffProduct(almondDrink, '5411188112709', ALL, AT)
 
   it('carries the identity and the serving weight in grams', () => {
     expect(almond?.barcode).toBe('5411188112709')
@@ -103,6 +112,7 @@ describe('mapOffProduct: a recorded product', () => {
     ['copper', 0.0383181, 'off-estimated'],
     ['manganese', 0.040519146, 'off-estimated'],
     ['iodine', 22.5, 'off-packaging'], // 2.25e-5 g × 1e6
+    ['niacin', 0.0756, 'off-estimated'], // vitamin-pp 7.56e-5 g × 1e3
   ])('%s is %s with source %s', (key, value, source) => {
     const mapped = almond?.per100g[key]
     expect(mapped?.value).toBeCloseTo(value, 9)
@@ -112,7 +122,7 @@ describe('mapOffProduct: a recorded product', () => {
 
   it('leaves out what it cannot fill, rather than writing 0 or unknown', () => {
     // vitamin-c is an estimated 0; phylloquinone is only part of vitamin K;
-    // vitamin-pp (niacin) is unmapped; the rest are not in the response.
+    // the rest are not in the response.
     expect(Object.keys(almond?.per100g ?? {}).sort()).toEqual(
       [
         'energy',
@@ -127,6 +137,7 @@ describe('mapOffProduct: a recorded product', () => {
         'vitaminE',
         'thiamin',
         'riboflavin',
+        'niacin',
         'vitaminB6',
         'vitaminB12',
         'pantothenicAcid',
@@ -151,12 +162,31 @@ describe('mapOffProduct: a recorded product', () => {
     expect(per100g?.salt).toEqual({ value: 0.107, source: 'off-manufacturer', at: AT })
   })
 
-  it.each<[string, NutrientKey]>([
-    ['vitamin-b9 / folates (folic acid is unmapped)', 'folicAcid'],
-    ['vitamin-pp (niacin is unmapped)', 'niacin'],
-    ['phylloquinone without vitamin-k', 'vitaminK'],
-  ])('does not fill from %s', (_, key) => {
-    expect(map(nutella)).not.toHaveProperty(key)
+  it.each<[string, NutrientKey, number]>([
+    ['vitamin-b9 into folicAcid', 'folicAcid', 11.8755], // 1.18755e-5 g × 1e6
+    ['vitamin-pp into niacin', 'niacin', 0.255815], // 2.55815e-4 g × 1e3
+  ])('reads %s', (_, key, value) => {
+    const mapped = map(nutella)?.[key]
+    expect(mapped?.value).toBeCloseTo(value, 9)
+    expect(mapped?.source).toBe('off-estimated')
+  })
+
+  it('reads a label niacin', () => {
+    // Red Bull: vitamin-pp packaging 0.008 g × 1e3
+    expect(map(redBull)?.niacin?.value).toBeCloseTo(8, 9)
+    expect(map(redBull)?.niacin?.source).toBe('off-packaging')
+  })
+
+  it('does not fill folicAcid from folates', () => {
+    const json = edited(nutella, (copy) => {
+      delete nutrientsOf(copy)['vitamin-b9']
+      nutrientsOf(copy).folates = { source: 'packaging', value: 0.0002, unit: 'g' }
+    })
+    expect(map(json)).not.toHaveProperty('folicAcid')
+  })
+
+  it('does not fill vitaminK from phylloquinone', () => {
+    expect(map(nutella)).not.toHaveProperty('vitaminK')
   })
 })
 
@@ -280,6 +310,56 @@ describe('mapOffProduct: units', () => {
   })
 })
 
+describe('mapOffProduct: vitamins A and E entered in IU', () => {
+  // OFF converts an IU entry to grams with one fixed factor before the
+  // aggregate, so only the input set the value came from shows it. The almond
+  // drink's vitamin-e is packaging, source_index 0; its vitamin-a is estimate,
+  // source_index 3.
+  const setUnit = (index: number, id: string, unit: string) =>
+    edited(almondDrink, (copy) => {
+      const set = copy.product.nutrition.input_sets[index]
+      if (set === undefined) throw new Error(`no input set ${index}`)
+      set.nutrients[id] = { ...set.nutrients[id], unit }
+    })
+
+  it.each<[string, number, string, NutrientKey]>([
+    ['IU', 0, 'vitamin-e', 'vitaminE'],
+    ['iu', 0, 'vitamin-e', 'vitaminE'],
+    ['IU', 3, 'vitamin-a', 'vitaminA'],
+  ])('leaves out a value entered in %s (input set %s, %s)', (unit, index, id, key) => {
+    expect(map(setUnit(index, id, unit))).not.toHaveProperty(key)
+  })
+
+  it.each<[string]>([['g'], ['mg'], ['µg']])('keeps a value entered in %s', (unit) => {
+    expect(map(setUnit(0, 'vitamin-e', unit))?.vitaminE?.value).toBeCloseTo(1.8, 9)
+  })
+
+  it('ignores IU in a set of another source', () => {
+    // The estimate set (3) stating vitamin-e in IU says nothing about the
+    // packaging value the aggregate took from set 0.
+    expect(map(setUnit(3, 'vitamin-e', 'IU'))?.vitaminE?.value).toBeCloseTo(1.8, 9)
+  })
+
+  it('checks every set of the source when the index is missing', () => {
+    const json = edited(setUnit(2, 'vitamin-e', 'IU'), (copy) => {
+      delete nutrientsOf(copy)['vitamin-e']?.source_index
+    })
+    expect(map(json)).not.toHaveProperty('vitaminE')
+  })
+
+  it('accepts the value when the response has no input sets', () => {
+    const json = edited(almondDrink, (copy) => {
+      delete (copy.product.nutrition as Record<string, unknown>).input_sets
+    })
+    expect(map(json)?.vitaminE?.value).toBeCloseTo(1.8, 9)
+  })
+
+  it('does not apply to vitamin D, whose IU factor needs no form', () => {
+    // Vitamin D 0.75 µg is 30 IU; OFF's conversion of it is exact.
+    expect(map(setUnit(0, 'vitamin-d', 'IU'))?.vitaminD?.value).toBeCloseTo(0.75, 12)
+  })
+})
+
 describe('mapOffProduct: energy', () => {
   it('takes kcal when present', () => {
     expect(map(cocaCola)?.energy).toEqual({ value: 44, source: 'off-packaging', at: AT })
@@ -311,6 +391,33 @@ describe('mapOffProduct: energy', () => {
     expect(map(json)?.energy?.value).toBeCloseTo(185 / 4.184, 9)
   })
 
+  it('prefers a measured kJ over a kcal OFF computed from it', () => {
+    const json = edited(cocaCola, (copy) => {
+      nutrientsOf(copy)['energy-kcal'] = {
+        source: 'packaging',
+        modifier: '~',
+        value: 44.2,
+        unit: 'kcal',
+      }
+    })
+    // energy-kj 185 kJ, packaging without ~: 185 ÷ 4.184 = 44.2161…
+    expect(map(json)?.energy?.value).toBeCloseTo(185 / 4.184, 9)
+    expect(map(json)?.energy?.source).toBe('off-packaging')
+  })
+
+  it('takes a computed kcal when every energy figure is computed', () => {
+    // The almond drink, with its kcal marked computed like its kJ already is.
+    const json = edited(almondDrink, (copy) => {
+      nutrientsOf(copy)['energy-kcal'] = {
+        source: 'packaging',
+        modifier: '~',
+        value: 15,
+        unit: 'kcal',
+      }
+    })
+    expect(map(json)?.energy).toEqual({ value: 15, source: 'off-estimated', at: AT })
+  })
+
   it('leaves energy absent when there is none', () => {
     const json = edited(cocaCola, (copy) => {
       delete nutrientsOf(copy)['energy-kcal']
@@ -338,6 +445,27 @@ describe('mapOffProduct: salt', () => {
     const salt = map(json)?.salt
     expect(salt?.value).toBeCloseTo(value, 12)
     expect(salt?.source).toBe(source)
+  })
+
+  it('prefers a measured sodium over a salt OFF computed from it', () => {
+    // Red Bull, with its salt marked computed: sodium 0.04 g × 2.5 = 0.1 g.
+    const json = edited(redBull, (copy) => {
+      nutrientsOf(copy).salt = { source: 'packaging', modifier: '~', value: 0.11, unit: 'g' }
+    })
+    const salt = map(json)?.salt
+    expect(salt?.value).toBeCloseTo(0.1, 12)
+    expect(salt?.source).toBe('off-packaging')
+  })
+
+  it('takes a computed salt over a computed sodium', () => {
+    // Nutella's sodium is manufacturer with ~; its salt, marked computed too.
+    const json = nutellaWith('salt', {
+      source: 'manufacturer',
+      modifier: '~',
+      value: 0.11,
+      unit: 'g',
+    })
+    expect(map(json)?.salt).toEqual({ value: 0.11, source: 'off-estimated', at: AT })
   })
 
   it('derives salt from sodium when the stated salt is unusable', () => {
@@ -391,7 +519,7 @@ describe('mapOffProduct: basis', () => {
       },
     ],
   ])('keeps the product but maps no nutrients for %s', (_, change) => {
-    const product = mapOffProduct(edited(cocaCola, change), ALL, AT)
+    const product = mapOffProduct(edited(cocaCola, change), '5449000000996', ALL, AT)
     expect(product?.barcode).toBe('5449000000996')
     expect(product?.per100g).toEqual({})
   })
@@ -406,17 +534,38 @@ describe('mapOffProduct: not a found product', () => {
     ['an empty object', {}],
     ['a null product', { status: 'success', product: null }],
     ['an array product', { status: 'success', product: [] }],
-    ['a product without a code', { status: 'success', product: { product_name: 'X' } }],
     ['a failure status', edited(cocaCola, (copy) => void (copy.status = 'failure'))],
   ])('returns undefined for %s', (_, json) => {
-    expect(mapOffProduct(json, ALL, AT)).toBeUndefined()
+    expect(mapOffProduct(json, REQUESTED, ALL, AT)).toBeUndefined()
+  })
+})
+
+describe('mapOffProduct: barcode', () => {
+  // OFF normalises codes: the recorded not-found response asked for
+  // 0000000000017 and answered with "00000017".
+  it.each<[string, (copy: Editable) => void]>([
+    [
+      "OFF's code is shortened",
+      (copy) => {
+        copy.code = '05449000000996'
+        copy.product.code = '5449000000996'
+      },
+    ],
+    ['OFF gives no code', (copy) => void delete copy.product.code],
+  ])('uses the requested barcode when %s', (_, change) => {
+    const product = mapOffProduct(edited(cocaCola, change), '05449000000996', ALL, AT)
+    expect(product?.barcode).toBe('05449000000996')
+    expect(product?.per100g.sugars?.value).toBe(10.9)
   })
 
-  it('takes the response code when the product has none', () => {
+  it('names a nameless product by the requested barcode', () => {
     const json = edited(cocaCola, (copy) => {
-      delete copy.product.code
+      copy.product.code = '5449000000996'
+      delete copy.product.product_name_de
+      delete copy.product.product_name_en
+      delete copy.product.product_name
     })
-    expect(mapOffProduct(json, ALL, AT)?.barcode).toBe('5449000000996')
+    expect(mapOffProduct(json, '05449000000996', ALL, AT)?.name).toBe('05449000000996')
   })
 })
 
@@ -448,7 +597,7 @@ describe('mapOffProduct: name', () => {
       '5449000000996',
     ],
   ])('%s', (_, json, name) => {
-    expect(mapOffProduct(json, ALL, AT)?.name).toBe(name)
+    expect(mapOffProduct(json, '5449000000996', ALL, AT)?.name).toBe(name)
   })
 })
 
@@ -474,7 +623,7 @@ describe('mapOffProduct: serving weight', () => {
       undefined,
     ],
   ])('%s', (_, json, expected) => {
-    const product = mapOffProduct(json, ALL, AT)
+    const product = mapOffProduct(json, REQUESTED, ALL, AT)
     expect(product?.servingWeight).toBe(expected)
     expect(product !== undefined && 'servingWeight' in product).toBe(expected !== undefined)
   })
@@ -487,7 +636,7 @@ describe('mapOffProduct: timestamp', () => {
 
   it('stamps values with the time of the call when none is given', () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(42)
-    const product = mapOffProduct(nutella, ['protein'])
+    const product = mapOffProduct(nutella, '3017620422003', ['protein'])
     expect(product?.per100g.protein?.at).toBe(42)
     expect(now).toHaveBeenCalled()
   })

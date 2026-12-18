@@ -11,12 +11,17 @@ Individual contents are under the
 
 Each file was retrieved on 2026-12-18 from
 `https://world.openfoodfacts.org/api/v3.6/product/<barcode>?fields=code,product_name,product_name_de,product_name_en,nutrition,serving_quantity,serving_quantity_unit,serving_size`
-and then trimmed to what the mapper reads: the response `status`, `code` and
-`result.id`; the product's code, names and serving fields; and from
+and then trimmed to what the mapper reads: the response `status` and
+`result.id`; the product's names and serving fields; and from
 `nutrition.aggregated_set` its `per`, `preparation`, and for each nutrient the
 mapper reads (plus a few related ids it deliberately ignores) its `source`,
-`modifier`, `value` and `unit`. `input_sets` and all other fields were dropped.
-Values are otherwise unchanged.
+`source_index`, `modifier`, `value` and `unit`. Every entry of
+`nutrition.input_sets` is kept, so that `source_index` still points at the
+right one, but only with its `source`, `per`, `preparation` and its
+`vitamin-a` and `vitamin-e` entries (`modifier`, `value`, `unit`), which the
+check for vitamins entered in IU reads. All other fields were dropped. The response and product `code` are kept, though the mapper uses the requested
+barcode instead: they show OFF's normalisation (the not-found response answers
+0000000000017 with `00000017`). Values are otherwise unchanged.
 
 | File                              | Barcode       | Shows                                                                                      |
 | --------------------------------- | ------------- | ------------------------------------------------------------------------------------------ |
