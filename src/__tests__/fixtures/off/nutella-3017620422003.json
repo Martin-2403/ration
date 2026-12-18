@@ -1,0 +1,222 @@
+{
+  "status": "success",
+  "code": "3017620422003",
+  "result": {
+    "id": "product_found"
+  },
+  "product": {
+    "code": "3017620422003",
+    "product_name": "Nutella",
+    "product_name_de": "Nutella",
+    "product_name_en": "Nutella",
+    "serving_quantity_unit": "g",
+    "nutrition": {
+      "aggregated_set": {
+        "per": "100g",
+        "preparation": "as_sold",
+        "nutrients": {
+          "beta-carotene": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 2.40975e-6,
+            "unit": "g"
+          },
+          "calcium": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 0.134586992,
+            "unit": "g"
+          },
+          "carbohydrates": {
+            "source": "manufacturer",
+            "value": 57.5,
+            "unit": "g"
+          },
+          "chloride": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 0.004873,
+            "unit": "g"
+          },
+          "copper": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 0.0005146569,
+            "unit": "g"
+          },
+          "energy": {
+            "source": "manufacturer",
+            "value": 2252,
+            "unit": "kJ"
+          },
+          "energy-kcal": {
+            "source": "manufacturer",
+            "value": 539,
+            "unit": "kcal"
+          },
+          "energy-kj": {
+            "source": "manufacturer",
+            "value": 2252,
+            "unit": "kJ"
+          },
+          "fat": {
+            "source": "manufacturer",
+            "value": 30.9,
+            "unit": "g"
+          },
+          "fiber": {
+            "source": "packaging",
+            "value": 0,
+            "unit": "g"
+          },
+          "iodine": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 5.68454e-6,
+            "unit": "g"
+          },
+          "iron": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 0.0039415056,
+            "unit": "g"
+          },
+          "magnesium": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 0.06783572,
+            "unit": "g"
+          },
+          "manganese": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 0.00074359584,
+            "unit": "g"
+          },
+          "pantothenic-acid": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 0.00056733,
+            "unit": "g"
+          },
+          "phosphorus": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 0.1777915,
+            "unit": "g"
+          },
+          "phylloquinone": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 1.8789e-6,
+            "unit": "g"
+          },
+          "potassium": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 0.5498018,
+            "unit": "g"
+          },
+          "proteins": {
+            "source": "manufacturer",
+            "value": 6.3,
+            "unit": "g"
+          },
+          "salt": {
+            "source": "manufacturer",
+            "value": 0.107,
+            "unit": "g"
+          },
+          "saturated-fat": {
+            "source": "manufacturer",
+            "value": 10.6,
+            "unit": "g"
+          },
+          "selenium": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 6.3559e-6,
+            "unit": "g"
+          },
+          "sodium": {
+            "source": "manufacturer",
+            "modifier": "~",
+            "value": 0.0428,
+            "unit": "g"
+          },
+          "sugars": {
+            "source": "manufacturer",
+            "value": 56.3,
+            "unit": "g"
+          },
+          "vitamin-a": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 6.23825e-7,
+            "unit": "g"
+          },
+          "vitamin-b1": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 8.7329e-5,
+            "unit": "g"
+          },
+          "vitamin-b12": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 3.38845e-7,
+            "unit": "g"
+          },
+          "vitamin-b2": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 0.0001697042,
+            "unit": "g"
+          },
+          "vitamin-b6": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 5.82825e-5,
+            "unit": "g"
+          },
+          "vitamin-b9": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 1.18755e-5,
+            "unit": "g"
+          },
+          "vitamin-c": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 0.000575525,
+            "unit": "g"
+          },
+          "vitamin-d": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 2.1207e-7,
+            "unit": "g"
+          },
+          "vitamin-e": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 0.00530094,
+            "unit": "g"
+          },
+          "vitamin-pp": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 0.000255815,
+            "unit": "g"
+          },
+          "zinc": {
+            "source": "estimate",
+            "modifier": "~",
+            "value": 0.001137561,
+            "unit": "g"
+          }
+        }
+      }
+    }
+  }
+}

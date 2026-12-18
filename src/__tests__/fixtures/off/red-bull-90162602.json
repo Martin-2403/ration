@@ -1,0 +1,82 @@
+{
+  "status": "success",
+  "code": "90162602",
+  "result": {
+    "id": "product_found"
+  },
+  "product": {
+    "code": "90162602",
+    "product_name": "Red Bull Energy Drink",
+    "product_name_en": "Red Bull Energy Drink",
+    "serving_quantity": 250,
+    "serving_quantity_unit": "ml",
+    "nutrition": {
+      "aggregated_set": {
+        "per": "100g",
+        "preparation": "as_sold",
+        "nutrients": {
+          "carbohydrates": {
+            "source": "packaging",
+            "value": 11,
+            "unit": "g"
+          },
+          "energy": {
+            "source": "packaging",
+            "value": 194,
+            "unit": "kJ"
+          },
+          "energy-kcal": {
+            "source": "packaging",
+            "value": 463,
+            "unit": "kcal"
+          },
+          "energy-kj": {
+            "source": "packaging",
+            "value": 194,
+            "unit": "kJ"
+          },
+          "fat": {
+            "source": "packaging",
+            "value": 0,
+            "unit": "g"
+          },
+          "pantothenic-acid": {
+            "source": "packaging",
+            "value": 0.002,
+            "unit": "g"
+          },
+          "proteins": {
+            "source": "packaging",
+            "value": 0,
+            "unit": "g"
+          },
+          "salt": {
+            "source": "packaging",
+            "value": 0.1,
+            "unit": "g"
+          },
+          "saturated-fat": {
+            "source": "packaging",
+            "value": 0,
+            "unit": "g"
+          },
+          "sodium": {
+            "source": "packaging",
+            "value": 0.04,
+            "unit": "g"
+          },
+          "sugars": {
+            "source": "packaging",
+            "value": 11,
+            "unit": "g"
+          },
+          "vitamin-pp": {
+            "source": "packaging",
+            "value": 0.008,
+            "unit": "g"
+          }
+        }
+      }
+    }
+  }
+}
