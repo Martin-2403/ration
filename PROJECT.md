@@ -258,8 +258,11 @@ stored **per 100g by mass**, plus a serving weight for per-serving conversion.
 - Salt/sodium: OFF stores salt in some regions; salt = 2.5 × sodium.
 - Vitamin D: 1 µg = 40 IU (stable).
 - **Vitamins A and E: form-dependent** (retinol vs beta-carotene; natural RRR- vs
-  synthetic all-rac α-tocopherol). No single safe IU factor — special-case with a
-  documented conversion. **[verify]** against an authoritative source.
+  synthetic all-rac α-tocopherol). No single safe IU factor. **[resolved, #18]**
+  Vitamin A is held as µg RAE, vitamin E as mg α-tocopherol. IU converts only
+  with a stated form that IOM gives a factor for (retinol, dietary β-carotene,
+  RRR- and all-rac-α-tocopherol), sourced in `units.ts`. An unknown form, or supplement β-carotene, is refused
+  rather than guessed.
 - Every raw value carries its incoming `unit`; a normalization function converts
   to canonical on the way in. Never store mixed units.
 
@@ -889,7 +892,9 @@ Out of scope for MVP: e2e and visual-regression testing.
   absent, with the reason recorded per nutrient. EFSA derives **no UL** for
   total fat, saturated fatty acids, sugars, protein or sodium, so the three
   nutrients #16 left without a target gain no limit either.
-- **[verify]** Vitamin A/E IU↔µg conversion factors — authoritative source.
+- **[resolved 2026-12-15, #18]** Vitamin A/E IU conversion factors, from the IOM
+  DRI reports (2001, DOI 10.17226/10026; 2000, DOI 10.17226/9810), in `units.ts`.
+  Form-dependent: an IU figure without a form that has a quoted factor is refused.
 - **[resolved 2026-09-08, #19]** Generic-food fallback table + its license. The
   German **BLS 4.0** (Max Rubner-Institut) is free of charge and free of licence
   barriers, with app and software development named among the permitted uses —
