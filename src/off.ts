@@ -12,7 +12,7 @@
  * moving under us when a newer breaking version ships.
  *
  * Nothing here fetches. The HTTP client, User-Agent, throttling and status
- * handling are #171.
+ * handling live in `resolver.ts` (#171), which asks this module what a body means.
  */
 
 import type { NutrientKey, NutrientMap, NutrientValue, Source } from './data/nutrients'
@@ -309,6 +309,21 @@ function servingGrams(product: Json): number | undefined {
         ? Number(quantity)
         : undefined
   return grams !== undefined && Number.isFinite(grams) && grams > 0 ? grams : undefined
+}
+
+/**
+ * Whether `json` is OFF's own answer that no product has this barcode:
+ * `status: "failure"` with `result.id: "product_not_found"`, which v3.6 sends
+ * with HTTP 404 (#20). Only this body counts. A 404 from anything else — a proxy,
+ * a moved endpoint — is a failure, and must not read as "no such product" (#21).
+ */
+export function isOffNotFound(json: unknown): boolean {
+  return (
+    isObject(json) &&
+    json.status === 'failure' &&
+    isObject(json.result) &&
+    json.result.id === 'product_not_found'
+  )
 }
 
 export interface OffProduct {

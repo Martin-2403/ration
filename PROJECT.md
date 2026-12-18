@@ -810,7 +810,7 @@ src/
   day-templates.ts      // ordered meals logged as one day, by id (§7)
   user-food.ts          // hand-entered food -> Food tagged 'user' (§7)
   nutrient-display.ts   // what the UI may claim about a total (§9, §15)
-  resolver.ts           // barcode -> NutrientMap tier walk (§4) (planned, layer 3)
+  resolver.ts           // barcode -> NutrientMap tier walk (§4)
   router/
     index.ts            // one route per view (§2)
   composables/
