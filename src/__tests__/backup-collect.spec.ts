@@ -98,6 +98,16 @@ describe('collectBackup', () => {
     })
   })
 
+  it('leaves out the food cache’s last-use table, which is device-local (#172)', async () => {
+    await db.foodUse.clear()
+    await db.foodUse.put({ id: 'off-4000000000001', lastUsedAt: 1_700_000_000_005 })
+
+    const payload = await collectBackup(BACKUP_CLASSES)
+
+    expect(Object.keys(payload)).toEqual([...BACKUP_CLASSES])
+    expect(Object.keys(await countClasses())).toEqual([...BACKUP_CLASSES])
+  })
+
   it('reads only the classes asked for', async () => {
     const payload = await collectBackup(['goals', 'foods'])
 

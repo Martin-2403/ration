@@ -11,10 +11,15 @@
  *
  * Every OFF field name lives in `off.ts`; this module only sends the request and
  * reads the HTTP status.
+ *
+ * Each stored food it returns is touched for the cache's LRU, and each write-back
+ * is followed by an eviction run (food-cache.ts, #172). Both are upkeep: they run
+ * after the result is settled and never change it.
  */
 import { SEED_FOODS } from './data/foods'
 import type { NutrientKey, NutrientMap } from './data/nutrients'
 import { foods } from './db'
+import { evictFoods, touchFood } from './food-cache'
 import { isOffNotFound, mapOffProduct, offProductUrl, type OffProduct } from './off'
 import type { Food, NewFood } from './types'
 
@@ -68,11 +73,22 @@ export type ResolveResult =
   /** OFF could not be asked, and nothing is cached to fall back on. */
   | OffFailure
 
+/** How one scan's cache upkeep ended: the ids it evicted, or what stopped it. */
+export type CacheUpkeep = { evicted: readonly string[] } | { error: unknown }
+
 export interface ResolverDeps {
   fetch?: typeof fetch
-  /** Epoch ms. Stamps the throttle and each resolved value. */
+  /** Epoch ms. Stamps the throttle, each resolved value and the food's last use. */
   now?: () => number
   onLine?: () => boolean
+  /** Bounds the food cache after a write-back. */
+  evict?: () => Promise<readonly string[]>
+  /**
+   * Handed each scan's cache upkeep as it starts. The resolver does not wait for
+   * it, and the promise never rejects. The default reports a failure on the
+   * console; tests pass their own to await it.
+   */
+  onCacheUpkeep?: (upkeep: Promise<CacheUpkeep>) => void
 }
 
 /**
@@ -175,6 +191,30 @@ const defaultDeps: Required<ResolverDeps> = {
   fetch: (input, init) => fetch(input, init),
   now: () => Date.now(),
   onLine: () => typeof navigator === 'undefined' || navigator.onLine !== false,
+  evict: () => evictFoods(),
+  onCacheUpkeep: (upkeep) => {
+    void upkeep.then((outcome) => {
+      if ('error' in outcome) console.warn('Food cache upkeep failed', outcome.error)
+    })
+  },
+}
+
+/**
+ * Touches the food the scan returned, then evicts if the scan wrote one back:
+ * only a write-back can grow the cache. A failure is returned, not thrown, so
+ * that a full or broken store can still serve a scan from the cache.
+ */
+async function cacheUpkeep(
+  id: string,
+  at: number,
+  evict: (() => Promise<readonly string[]>) | undefined,
+): Promise<CacheUpkeep> {
+  try {
+    await touchFood(id, at)
+    return { evicted: evict ? await evict() : [] }
+  } catch (error) {
+    return { error }
+  }
 }
 
 /**
@@ -195,7 +235,29 @@ export async function resolveBarcode(
   deps: ResolverDeps = {},
 ): Promise<ResolveResult> {
   const resolved: Required<ResolverDeps> = { ...defaultDeps, ...deps }
+  let wroteBack = false
+  const result = await walk(barcode, tracked, resolved, (food) => {
+    wroteBack = true
+    return store(food)
+  })
 
+  // Every found food but a seed is a stored row.
+  if (result.kind === 'found' && result.origin !== 'seed') {
+    resolved.onCacheUpkeep(
+      cacheUpkeep(result.food.id, resolved.now(), wroteBack ? resolved.evict : undefined),
+    )
+  }
+
+  return result
+}
+
+/** The tier walk itself; `writeBack` is how it stores a food. */
+async function walk(
+  barcode: string,
+  tracked: readonly NutrientKey[],
+  resolved: Required<ResolverDeps>,
+  writeBack: (food: NewFood) => Promise<Food>,
+): Promise<ResolveResult> {
   // No seed carries a barcode today. The guard stays so that one added later is
   // returned as shipped and never copied into the store (§13).
   const seed = SEED_FOODS.find((food) => food.barcode === barcode)
@@ -225,7 +287,7 @@ export async function resolveBarcode(
     // store for a log entry to reference it by id, and with every tracked
     // nutrient absent the next scan asks OFF again.
     const incomplete = { kind: 'unreadable-nutrition' } as const
-    const food = cached ?? (await store(newOffFood(barcode, product, {})))
+    const food = cached ?? (await writeBack(newOffFood(barcode, product, {})))
     return {
       kind: 'found',
       food: withUnknowns(food, tracked),
@@ -243,7 +305,7 @@ export async function resolveBarcode(
 
   if (!cached) {
     if (!product) return { kind: 'not-found' }
-    const food = await store(newOffFood(barcode, product, filled))
+    const food = await writeBack(newOffFood(barcode, product, filled))
     return { kind: 'found', food, origin: 'off' }
   }
 
@@ -252,7 +314,7 @@ export async function resolveBarcode(
   // entered by hand with its barcode, say) is an answer too: OFF has no values
   // for any of it. The repository drops the old `updatedAt` and stamps the write.
   const servingWeight = cached.servingWeight ?? product?.servingWeight
-  const food = await store({
+  const food = await writeBack({
     ...cached,
     per100g: { ...filled, ...cached.per100g },
     ...(servingWeight === undefined ? {} : { servingWeight }),

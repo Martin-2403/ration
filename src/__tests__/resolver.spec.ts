@@ -2,7 +2,7 @@
 // has no IndexedDB of its own.
 import 'fake-indexeddb/auto'
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { NutrientKey, NutrientMap, Source } from '../data/nutrients'
 import { db, foods } from '../db'
@@ -12,6 +12,7 @@ import {
   resetOffThrottle,
   resolveBarcode,
   USER_AGENT,
+  type CacheUpkeep,
   type ResolverDeps,
 } from '../resolver'
 import type { NewFood } from '../types'
@@ -60,10 +61,14 @@ type FetchMock = ReturnType<typeof vi.fn<typeof fetch>>
 const fetchReturning = (respond: () => Response | Promise<Response>): FetchMock =>
   vi.fn<typeof fetch>(async () => respond())
 
+/** Each scan's cache upkeep, awaited after every test so none fails unseen. */
+let upkeeps: Promise<CacheUpkeep>[] = []
+
 const deps = (fetch: FetchMock, overrides: ResolverDeps = {}): ResolverDeps => ({
   fetch,
   now: () => AT,
   onLine: () => true,
+  onCacheUpkeep: (upkeep) => upkeeps.push(upkeep),
   ...overrides,
 })
 
@@ -75,8 +80,15 @@ const cachedFood = (per100g: NutrientMap, barcode = NUTELLA): NewFood => ({
 })
 
 beforeEach(async () => {
-  await db.foods.clear()
+  await Promise.all([db.foods.clear(), db.foodUse.clear()])
   resetOffThrottle()
+  upkeeps = []
+})
+
+afterEach(async () => {
+  for (const outcome of await Promise.all(upkeeps)) {
+    if ('error' in outcome) throw outcome.error
+  }
 })
 
 describe('tier order', () => {
@@ -479,5 +491,140 @@ describe('the read budget', () => {
       incomplete: { kind: 'rate-limited', retryAt: AT + OFF_WINDOW_MS },
     })
     expect(Object.keys((await foods.get(`off-${NUTELLA}`))?.per100g ?? {})).toEqual(['fat'])
+  })
+})
+
+describe('cache upkeep (#172)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  /** The upkeep the last scan started, taken out of the after-test check. */
+  const lastUpkeep = () => {
+    const upkeep = upkeeps.pop()
+    if (!upkeep) throw new Error('the scan started no cache upkeep')
+    return upkeep
+  }
+
+  it('refreshes the last use on a cache hit, and leaves the food’s updatedAt alone', async () => {
+    await foods.put(cachedFood({ fat: { value: 30.9, source: 'off-manufacturer', at: 1 } }))
+    const before = await foods.get(`off-${NUTELLA}`)
+    const evict = vi.fn(async () => [])
+
+    const result = await resolveBarcode(
+      NUTELLA,
+      ['fat'],
+      deps(
+        fetchReturning(() => json(nutella)),
+        { now: () => AT + 5, evict },
+      ),
+    )
+
+    expect(await lastUpkeep()).toEqual({ evicted: [] })
+    expect(result).toMatchObject({ kind: 'found', origin: 'cache' })
+    expect(await db.foodUse.get(`off-${NUTELLA}`)).toEqual({
+      id: `off-${NUTELLA}`,
+      lastUsedAt: AT + 5,
+    })
+    expect(await foods.get(`off-${NUTELLA}`)).toEqual(before)
+    // Nothing was written back, so the cache cannot have grown.
+    expect(evict).not.toHaveBeenCalled()
+  })
+
+  it('stamps a new product’s last use and then evicts', async () => {
+    const evict = vi.fn(async () => ['off-old'])
+
+    await resolveBarcode(
+      NUTELLA,
+      TRACKED,
+      deps(
+        fetchReturning(() => json(nutella)),
+        { evict },
+      ),
+    )
+
+    expect(await lastUpkeep()).toEqual({ evicted: ['off-old'] })
+    expect(await db.foodUse.get(`off-${NUTELLA}`)).toEqual({ id: `off-${NUTELLA}`, lastUsedAt: AT })
+    expect(evict).toHaveBeenCalledOnce()
+  })
+
+  it('evicts after filling gaps into a cached record', async () => {
+    await foods.put(cachedFood({ fat: { value: 30.9, source: 'off-manufacturer', at: 1 } }))
+    const evict = vi.fn(async () => [])
+
+    await resolveBarcode(
+      NUTELLA,
+      TRACKED,
+      deps(
+        fetchReturning(() => json(nutella)),
+        { evict },
+      ),
+    )
+
+    await lastUpkeep()
+    expect(evict).toHaveBeenCalledOnce()
+  })
+
+  it('starts none for a seed food, which is never stored', async () => {
+    const onCacheUpkeep = vi.fn()
+
+    await resolveBarcode(
+      SEED_BARCODE,
+      TRACKED,
+      deps(
+        fetchReturning(() => json(nutella)),
+        { onCacheUpkeep },
+      ),
+    )
+
+    expect(onCacheUpkeep).not.toHaveBeenCalled()
+    expect(await db.foodUse.count()).toBe(0)
+  })
+
+  it('records no last use for a hand-entered food found by its barcode', async () => {
+    await foods.put({ ...cachedFood({ fat: { value: 1, source: 'user' } }), id: 'my-spread' })
+
+    await resolveBarcode(NUTELLA, ['fat'], deps(fetchReturning(() => json(nutella))))
+
+    expect(await lastUpkeep()).toEqual({ evicted: [] })
+    expect(await db.foodUse.count()).toBe(0)
+  })
+
+  it.each([
+    {
+      name: 'the eviction rejects',
+      fail: () => ({ evict: () => Promise.reject(new Error('quota')) }),
+    },
+    {
+      name: 'the last-use write rejects',
+      fail: () => {
+        vi.spyOn(db.foodUse, 'put').mockRejectedValueOnce(new Error('quota'))
+        return {}
+      },
+    },
+  ])('returns the same result when $name', async ({ fail }) => {
+    // The repository stamps updatedAt from the real clock; both scans must see the same one.
+    vi.spyOn(Date, 'now').mockReturnValue(AT)
+    const working = await resolveBarcode(
+      NUTELLA,
+      TRACKED,
+      deps(fetchReturning(() => json(nutella))),
+    )
+    await lastUpkeep()
+    await db.foods.clear()
+    resetOffThrottle()
+
+    const failing = await resolveBarcode(
+      NUTELLA,
+      TRACKED,
+      deps(
+        fetchReturning(() => json(nutella)),
+        fail(),
+      ),
+    )
+
+    expect(await lastUpkeep()).toEqual({ error: new Error('quota') })
+    expect(failing).toEqual(working)
+    expect(await foods.get(`off-${NUTELLA}`)).toBeDefined()
   })
 })
