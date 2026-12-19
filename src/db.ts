@@ -32,6 +32,17 @@ import type {
   StoredLogEntry,
 } from './types'
 
+/**
+ * When a cached food was last resolved (#172), for the food cache's LRU
+ * (food-cache.ts). Kept out of the food row on purpose: a scan is not an edit,
+ * and bumping `Food.updatedAt` on every scan would let a stale copy win §10's
+ * last-write-wins merge. Device-local bookkeeping, so it is never backed up.
+ */
+export interface FoodUse {
+  id: string // the food's id
+  lastUsedAt: number // epoch ms
+}
+
 const db = new Dexie('ration') as Dexie & {
   foods: EntityTable<Food, 'id'>
   mealTemplates: EntityTable<MealTemplate, 'id'>
@@ -41,6 +52,7 @@ const db = new Dexie('ration') as Dexie & {
   // because LogEntry.id is optional for entries that have not been saved yet.
   logEntries: EntityTable<StoredLogEntry, 'id'>
   nutrientGoals: EntityTable<UserGoal, 'nutrient'>
+  foodUse: EntityTable<FoodUse, 'id'>
 }
 
 db.version(1).stores({
@@ -90,6 +102,14 @@ db.version(4).upgrade(async (tx) => {
         row.updatedAt ??= migratedAt
       })
   }
+})
+
+// The food cache's last-use table (#172). Keyed by food id only: eviction reads
+// the whole table, because a food cached before this version has no row and is
+// ordered by its `updatedAt` instead, so an index on `lastUsedAt` would answer
+// no query. Existing stores are untouched.
+db.version(5).stores({
+  foodUse: 'id',
 })
 
 export { db }

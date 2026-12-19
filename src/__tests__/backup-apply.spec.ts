@@ -3,7 +3,13 @@ import 'fake-indexeddb/auto'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { RestoreError, replaceFromBackup, validatePayload } from '../backup/apply'
+import {
+  mergeFromBackup,
+  RestoreError,
+  replaceFromBackup,
+  unknownClasses,
+  validatePayload,
+} from '../backup/apply'
 import { decryptBackup, encryptBackup, type BackupPayload } from '../backup/envelope'
 import { reactive } from 'vue'
 
@@ -288,5 +294,25 @@ describe('replaceFromBackup', () => {
 
   it('validatePayload accepts a whole, well-formed backup', async () => {
     await expect(validatePayload(backup())).resolves.toBeUndefined()
+  })
+})
+
+describe('the food cache’s last-use table (#172)', () => {
+  const use = { id: 'off-1', lastUsedAt: 5_000 }
+
+  it.each([
+    { mode: 'replace', apply: replaceFromBackup },
+    { mode: 'merge', apply: mergeFromBackup },
+  ])('is neither restored nor cleared by a $mode', async ({ apply }) => {
+    await db.foodUse.clear()
+    await db.foodUse.put(use)
+    // A payload that carries the table anyway, as a hand-edited file might.
+    const payload = { ...backup(), foodUse: [{ id: 'off-2', lastUsedAt: 6_000 }] }
+
+    await apply(payload)
+
+    expect(unknownClasses(payload)).toEqual(['foodUse'])
+    expect(await db.foodUse.toArray()).toEqual([use])
+    expect(await db.foods.count()).toBe(2)
   })
 })
