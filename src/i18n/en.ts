@@ -141,6 +141,73 @@ export const en = {
       after: '.',
     },
   },
+  /**
+   * Where the figures come from, and the notice each source asks for (#78). In
+   * pieces around the links, like the scan step's notice; see data-sources.ts.
+   */
+  dataSources: {
+    footer: {
+      heading: 'Sources',
+      before: 'Full notices and citations are in ',
+      settings: 'Settings',
+      after: '.',
+    },
+    settings: {
+      heading: 'Data sources',
+      intro:
+        'Everything the app uses to work out and compare your figures, with the notice each source asks for. The Day and Evaluation pages name only the sources behind the figures they show.',
+    },
+    off: {
+      name: 'Open Food Facts',
+      // ODbL §4.3's notice (#21).
+      notice: {
+        before: 'Contains information from ',
+        off: 'Open Food Facts',
+        middle: ', which is made available under the ',
+        odbl: 'Open Database License (ODbL)',
+        after: '.',
+      },
+      contents: {
+        before: 'Individual contents of the database are available under the ',
+        dbcl: 'Database Contents License (DbCL)',
+        after: '. © Open Food Facts contributors.',
+      },
+      use: 'Used for the nutrient values of foods found by scanning a barcode.',
+    },
+    efsa: {
+      name: 'European Food Safety Authority (EFSA)',
+      short: {
+        before: 'Upper limits from EFSA, ',
+        title: 'Overview on Tolerable Upper Intake Levels',
+        after: ', Version 11 (August 2025).',
+      },
+      // The title as the document prints it (#17).
+      full: {
+        before: 'Upper limits are from the European Food Safety Authority (EFSA), ',
+        title:
+          'Overview on Tolerable Upper Intake Levels as derived by the Scientific Committee on Food (SCF) and the EFSA Panel on Dietetic Products, Nutrition and Allergies (NDA)',
+        after: ', Version 11 (August 2025).',
+      },
+      permission:
+        '© European Food Safety Authority, 2025. Reproduction is authorised provided the source is acknowledged.',
+      use: 'The app uses the adult values that apply to total intake from all sources.',
+    },
+    eu1169: {
+      name: 'Regulation (EU) No 1169/2011',
+      // Honesty, not a licence: where a reference target comes from (§3).
+      short: {
+        before: 'Reference targets from ',
+        title: 'Regulation (EU) No 1169/2011',
+        after: ', Annex XIII.',
+      },
+      full: {
+        before: 'Reference targets are the reference intakes in ',
+        title: 'Regulation (EU) No 1169/2011',
+        after: ', Annex XIII (OJ L 304, 22.11.2011, p. 61).',
+      },
+      use: 'They apply wherever you have not set a goal of your own. This is EU legislation rather than licensed data; it is named so that a reference target reads as the EU’s figure, not the app’s.',
+    },
+  },
 }
 
 /** The shape every other locale has to match, and what types `t()`'s keys. */

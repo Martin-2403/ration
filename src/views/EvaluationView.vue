@@ -8,6 +8,7 @@ import { ChevronRight } from '@lucide/vue'
 import { computed } from 'vue'
 
 import NutrientBar from '../components/NutrientBar.vue'
+import SourcesLine from '../components/SourcesLine.vue'
 import { useWindow } from '../composables/useWindow'
 import { byUrgency, evaluate } from '../evaluation'
 import { hasNoData } from '../nutrient-display'
@@ -44,6 +45,14 @@ const nothingLogged = computed(() => coverage.value.logged === 0)
  */
 const hasAnyTarget = computed(() =>
   evaluations.value.some((evaluation) => evaluation.target !== undefined),
+)
+
+/**
+ * What the sources footer reads (#78): every row the card renders, collapsed
+ * group included, and nothing while there are no rows to show.
+ */
+const shown = computed(() =>
+  loading.value || config.loading || nothingLogged.value ? [] : evaluations.value,
 )
 </script>
 
@@ -151,6 +160,8 @@ const hasAnyTarget = computed(() =>
         </template>
       </template>
     </section>
+
+    <SourcesLine :figures="shown" />
   </div>
 </template>
 

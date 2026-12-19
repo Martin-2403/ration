@@ -914,7 +914,9 @@ Out of scope for MVP: e2e and visual-regression testing.
   product reads and 10/min for search. Share-alike (ODbL §4.4) binds only a
   Derivative Database that is *publicly* used, which the local cache is not
   (§4.5(c)); displayed figures are a Produced Work and need attribution (§4.3).
-  The attribution surface is #78.
+  The notice is shown beside the figures that use OFF data — the scan step,
+  and a sources line on Day and Evaluation — with the full notices for every
+  source in Settings (#78).
 - **[resolved 2026-12-18, #173]** Barcode library maintenance status, in §12.
 - **[verify]** Browser storage eviction rules, iOS/WebKit and Chrome, installed vs
   not (§10).

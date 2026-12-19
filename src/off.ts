@@ -47,6 +47,15 @@ export function offProductPageUrl(barcode: string): string {
 /** The licence OFF's database is under, named in every notice (ODbL §4.3, #21). */
 export const ODBL_URL = 'https://opendatacommons.org/licenses/odbl/1-0/'
 
+/** The licence the database's individual contents are under (#21). */
+export const DBCL_URL = 'https://opendatacommons.org/licenses/dbcl/1-0/'
+
+/**
+ * OFF's site, which its terms of use ask an attribution to link to when the data
+ * shown is not one product's — a day or a window sums many (#78).
+ */
+export const OFF_SITE_URL = 'https://world.openfoodfacts.org'
+
 /**
  * Registry key → the OFF nutrient ids that may fill it, in order of preference.
  *

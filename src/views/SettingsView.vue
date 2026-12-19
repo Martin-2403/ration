@@ -6,24 +6,34 @@ import { focusBackupForm } from '../backup/focus-export'
 import { BACKUP_SECTION_HASH } from '../backup/nudge'
 import BackupExport from '../components/BackupExport.vue'
 import BackupRestore from '../components/BackupRestore.vue'
+import DataSources from '../components/DataSources.vue'
 import GoalForm from '../components/GoalForm.vue'
 import StoragePanel from '../components/StoragePanel.vue'
+import { DATA_SOURCES_HASH, DATA_SOURCES_SECTION_ID } from '../data-sources'
 
 const route = useRoute()
 
 /**
- * Sent here by the backup prompt (#147): bring the export form into view and put
- * the cursor in its first field, so the passphrase is the next thing to do.
- * Watched as well as read on arrival, because tapping the prompt's button while
- * Settings is already mounted changes only the hash.
+ * Sent here to a section by its hash. From the backup prompt (#147): bring the
+ * export form into view and put the cursor in its first field, so the passphrase
+ * is the next thing to do. Watched as well as read on arrival, because tapping
+ * the prompt's button while Settings is already mounted changes only the hash.
  */
 watch(
   () => route.hash,
   async (hash) => {
-    if (hash !== BACKUP_SECTION_HASH) return
-
-    await nextTick()
-    focusBackupForm()
+    if (hash === BACKUP_SECTION_HASH) {
+      await nextTick()
+      focusBackupForm()
+    } else if (hash === DATA_SOURCES_HASH) {
+      // From a sources footer on Day or Evaluation (#78). The router has no
+      // scrollBehavior, so the section is brought into view here, and its
+      // heading takes focus so reading continues from it.
+      await nextTick()
+      const section = document.getElementById(DATA_SOURCES_SECTION_ID)
+      section?.scrollIntoView?.({ block: 'start' })
+      section?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true })
+    }
   },
   { immediate: true, flush: 'post' },
 )
@@ -39,6 +49,8 @@ watch(
       <BackupExport />
       <BackupRestore />
     </StoragePanel>
+
+    <DataSources />
   </div>
 </template>
 
