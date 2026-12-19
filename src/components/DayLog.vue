@@ -2,6 +2,7 @@
 import { Trash2 } from '@lucide/vue'
 import { ref } from 'vue'
 
+import type { NutrientTotal } from '../data/nutrients'
 import { formatAmount, hasNoData } from '../nutrient-display'
 import type { LogEntry, StoredLogEntry } from '../types'
 import EditCloseIcon from './EditCloseIcon.vue'
@@ -10,12 +11,28 @@ import IconAction from './IconAction.vue'
 
 const { entries } = defineProps<{ entries: LogEntry[] }>()
 
-const emit = defineEmits<{ remove: [id: number] }>()
+const emit = defineEmits<{
+  remove: [id: number]
+  /** The open editor's kcal preview, passed up for the sources line (#78). */
+  editing: [energy: NutrientTotal | undefined]
+}>()
 
 const editingId = ref<number | null>(null)
 
 const time = (ts: number) =>
   new Date(ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+
+/**
+ * Passes an editor's kcal preview up (#78). A closing editor's `undefined` is
+ * dropped when another editor is already open: switching from one entry's
+ * editor to an earlier one's mounts the new editor, which sends its preview,
+ * before the old one unmounts — and the old one's clear would then wipe it.
+ */
+function forwardShown(id: number, energy: NutrientTotal | undefined) {
+  if (energy === undefined && editingId.value !== null && editingId.value !== id) return
+
+  emit('editing', energy)
+}
 
 /** Entries always have an id once stored; narrowing it keeps the editor honest. */
 const stored = (entry: LogEntry) => entry as StoredLogEntry
@@ -70,6 +87,7 @@ const stored = (entry: LogEntry) => entry as StoredLogEntry
           v-if="editingId === entry.id"
           :entry="stored(entry)"
           @done="editingId = null"
+          @shown="forwardShown(entry.id!, $event)"
         />
       </li>
     </ul>

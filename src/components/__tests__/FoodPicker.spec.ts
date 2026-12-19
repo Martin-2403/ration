@@ -4,7 +4,9 @@ import 'fake-indexeddb/auto'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import type { Source } from '../../data/nutrients'
 import { db, foods } from '../../db'
+import router from '../../router'
 import type { NewFood } from '../../types'
 import FoodPicker from '../FoodPicker.vue'
 
@@ -154,5 +156,47 @@ describe('FoodPicker', () => {
 
     expect(wrapper.findAll('.results button')).toHaveLength(0)
     expect(wrapper.text()).toContain('Nothing matches')
+  })
+
+  describe('sources line (#78)', () => {
+    const routed = async () => {
+      const wrapper = mount(FoodPicker, { global: { plugins: [router] } })
+      await flushPromises()
+
+      return wrapper
+    }
+
+    it.each<[Source, boolean]>([
+      ['off-packaging', true],
+      ['user', false],
+    ])('names Open Food Facts for a %s food in the matches: %s', async (source, named) => {
+      await foods.put(stored('spread', 'Hazelnut spread', { energy: { value: 539, source } }))
+      const wrapper = await routed()
+      await type(wrapper, 'hazelnut')
+
+      expect(wrapper.find('[data-source="off"]').exists()).toBe(named)
+    })
+
+    it('names it for the chosen food only while its kcal is shown', async () => {
+      await foods.put(
+        stored('spread', 'Hazelnut spread', { energy: { value: 539, source: 'off-packaging' } }),
+      )
+      const wrapper = await routed()
+      await type(wrapper, 'hazelnut')
+      await resultFor(wrapper, 'Hazelnut spread').trigger('click')
+
+      expect(wrapper.text()).toContain('That is 539 kcal.')
+      expect(wrapper.find('[data-source="off"]').exists()).toBe(true)
+
+      await wrapper.find('#picker-grams').setValue('')
+      expect(wrapper.find('[data-source="off"]').exists()).toBe(false)
+    })
+
+    it('names nothing for the seed foods', async () => {
+      const wrapper = await routed()
+
+      expect(wrapper.text()).toContain('Rolled oats')
+      expect(wrapper.find('.sources').exists()).toBe(false)
+    })
   })
 })

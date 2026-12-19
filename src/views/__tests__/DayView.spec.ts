@@ -3,9 +3,9 @@ import 'fake-indexeddb/auto'
 
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { db, log } from '../../db'
+import { db, foods, log } from '../../db'
 import router from '../../router'
 import DayView from '../DayView.vue'
 
@@ -84,6 +84,37 @@ describe('DayView', () => {
       // Nothing on this screen is compared against a reference or a limit.
       expect(sources.findAll('li')).toHaveLength(1)
     })
+
+    it.each<['off-packaging' | 'user', boolean]>([
+      ['off-packaging', true],
+      ['user', false],
+    ])(
+      'names Open Food Facts for the entry editor’s preview of a %s food: %s',
+      async (source, named) => {
+        // The entry's snapshot is the user's own; the food as cached now is not
+        // necessarily, and the editor's kcal preview is worked out from it.
+        await foods.put({
+          id: 'muesli-cached',
+          name: 'Muesli',
+          per100g: { energy: { value: 380, source } },
+        })
+        await log.add({
+          name: 'Muesli',
+          timestamp: Date.now(),
+          items: [{ kind: 'food', foodId: 'muesli-cached', grams: 50 }],
+          totals: { energy: { amount: 190, bySource: { user: 190 }, missing: 0 } },
+        })
+        const wrapper = await render()
+        expect(wrapper.find('.sources').exists()).toBe(false)
+
+        await wrapper.find('button[aria-label^="Edit"]').trigger('click')
+        // The editor reads the food from Dexie before its preview exists.
+        await vi.waitFor(() => expect(wrapper.find('.editor .preview').exists()).toBe(true))
+        await flushPromises()
+
+        expect(wrapper.find('[data-source="off"]').exists()).toBe(named)
+      },
+    )
 
     it('names no source for a day of the user’s own values', async () => {
       await logged('user')

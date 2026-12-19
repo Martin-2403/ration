@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-import type { NutrientKey } from '../data/nutrients'
+import type { NutrientKey, NutrientTotal } from '../data/nutrients'
 import { findFoods } from '../food-lookup'
 import { formatAmount, labelFor } from '../nutrient-display'
 import { parseAmount } from '../parse-amount'
@@ -10,7 +10,16 @@ import { nutrientsFor, sumTotals } from '../totals'
 import type { Food, StoredLogEntry } from '../types'
 
 const { entry } = defineProps<{ entry: StoredLogEntry }>()
-const emit = defineEmits<{ done: [] }>()
+const emit = defineEmits<{
+  done: []
+  /**
+   * The kcal preview on screen, for the Day view's sources line (#78): it is
+   * worked out from the food as cached now, which may be Open Food Facts data
+   * the entry's own snapshot did not carry. One line per screen, so it is fed
+   * from here rather than given a second one.
+   */
+  shown: [energy: NutrientTotal | undefined]
+}>()
 
 const store = useLogStore()
 
@@ -146,6 +155,9 @@ const preview = computed(() => {
 
   return sumTotals(maps).energy
 })
+
+watch(preview, (energy) => emit('shown', energy), { immediate: true })
+onBeforeUnmount(() => emit('shown', undefined))
 
 async function save() {
   if (!canSave.value) return

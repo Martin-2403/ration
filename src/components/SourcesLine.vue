@@ -4,7 +4,7 @@
  * behind the figures on screen, and points to the full notices in Settings.
  * Renders nothing when no shown figure draws on any source.
  */
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 
 import { DATA_SOURCES_HASH, sourcesFor, type ShownFigure } from '../data-sources'
 import { t } from '../i18n'
@@ -13,11 +13,14 @@ import NoticeText from './NoticeText.vue'
 const { figures } = defineProps<{ figures: readonly ShownFigure[] }>()
 
 const sources = computed(() => sourcesFor(figures))
+
+/** Unique per instance, so two lines can never share a heading id. */
+const headingId = useId()
 </script>
 
 <template>
-  <footer v-if="sources.length > 0" class="sources" aria-labelledby="sources-heading">
-    <h2 id="sources-heading" class="eyebrow">{{ t('dataSources.footer.heading') }}</h2>
+  <footer v-if="sources.length > 0" class="sources" :aria-labelledby="headingId">
+    <h2 :id="headingId" class="eyebrow">{{ t('dataSources.footer.heading') }}</h2>
 
     <ul>
       <li v-for="source in sources" :key="source.id" :data-source="source.id">

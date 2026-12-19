@@ -14,10 +14,12 @@
  */
 import { computed, onMounted, ref, watch } from 'vue'
 
+import { shownValue } from '../data-sources'
 import { searchFoods, type FoodMatch } from '../food-lookup'
 import { formatAmount } from '../nutrient-display'
 import { parseAmount } from '../parse-amount'
 import type { Food } from '../types'
+import SourcesLine from './SourcesLine.vue'
 
 const { purpose = 'log' } = defineProps<{
   /**
@@ -75,6 +77,21 @@ const chosenEnergy = computed(() => {
   if (!value || value.source === 'unknown' || grams.value === undefined) return undefined
 
   return formatAmount('energy', (value.value * grams.value) / 100)
+})
+
+/**
+ * The kcal figures on screen, for the sources line (#78): each match's per-100 g
+ * energy while choosing, then the chosen amount's once it is shown. A cached
+ * Open Food Facts food puts OFF data in front of the user either way.
+ */
+const shown = computed(() => {
+  const foods = chosen.value
+    ? chosenEnergy.value
+      ? [chosen.value.food]
+      : []
+    : matches.value.map((match) => match.food)
+
+  return foods.flatMap((food) => shownValue(food.per100g.energy))
 })
 
 function log() {
@@ -163,6 +180,8 @@ function pick(match: FoodMatch) {
         Log it
       </button>
     </template>
+
+    <SourcesLine :figures="shown" />
   </section>
 </template>
 
