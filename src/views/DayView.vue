@@ -3,6 +3,9 @@ import { computed } from 'vue'
 
 import DaySummary from '../components/DaySummary.vue'
 import DayLog from '../components/DayLog.vue'
+import SourcesLine from '../components/SourcesLine.vue'
+import { DECLARATION_NUTRIENTS } from '../data/nutrients'
+import type { ShownFigure } from '../data-sources'
 import { useLogStore } from '../stores/log'
 
 const store = useLogStore()
@@ -14,6 +17,20 @@ const heading = computed(() =>
         weekday: 'long',
         day: 'numeric',
         month: 'long',
+      }),
+)
+
+/**
+ * The figures this screen shows, for the sources footer (#78): the summary's
+ * declaration rows, which the entries' kcal are part of. No targets here, so
+ * intake alone — nothing on this screen is compared against a reference.
+ */
+const shown = computed<ShownFigure[]>(() =>
+  store.loading
+    ? []
+    : DECLARATION_NUTRIENTS.flatMap((key) => {
+        const intake = store.dayTotals[key]
+        return intake ? [{ intake }] : []
       }),
 )
 </script>
@@ -40,6 +57,8 @@ const heading = computed(() =>
     <RouterLink class="log" to="/log">Log something</RouterLink>
 
     <DayLog :entries="store.entries" @remove="store.removeEntry" />
+
+    <SourcesLine :figures="shown" />
   </div>
 </template>
 

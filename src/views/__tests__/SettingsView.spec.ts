@@ -50,4 +50,11 @@ describe('SettingsView', () => {
 
     expect(document.activeElement?.id).not.toBe('backup-passphrase')
   })
+
+  it('lists the data sources and takes a sources footer link to them (#78)', async () => {
+    await open('/settings#data-sources')
+
+    expect(document.getElementById('data-sources')?.textContent).toContain('Open Food Facts')
+    expect(document.activeElement?.id).toBe('data-sources-heading')
+  })
 })

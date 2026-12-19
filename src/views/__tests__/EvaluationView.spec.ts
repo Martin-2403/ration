@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { addLocalDays, startOfLocalDay } from '../../dates'
 import { NUTRIENTS, type NutrientKey, type NutrientTotals } from '../../data/nutrients'
 import { db, log, nutrientGoals } from '../../db'
+import router from '../../router'
 import type { NewLogEntry } from '../../types'
 import EvaluationView from '../EvaluationView.vue'
 
@@ -278,6 +279,49 @@ describe('EvaluationView', () => {
       await vi.waitFor(() => expect(wrapper.text()).toContain('1 of 30 days logged'))
 
       expect(group(wrapper).find('summary').text()).toBe('1 nutrient with no data')
+    })
+  })
+
+  describe('sources footer (#78)', () => {
+    const renderRouted = async () => {
+      const wrapper = mount(EvaluationView, { global: { plugins: [router] } })
+      await flushPromises()
+      await vi.waitFor(() => expect(wrapper.text()).toContain('days logged'))
+
+      return wrapper
+    }
+
+    const named = (wrapper: Awaited<ReturnType<typeof renderRouted>>) =>
+      wrapper.findAll('.sources li').map((item) => item.attributes('data-source'))
+
+    it('names no source while nothing is logged', async () => {
+      const wrapper = await renderRouted()
+
+      expect(wrapper.find('.sources').exists()).toBe(false)
+    })
+
+    it('names the reference, the upper limits and Open Food Facts behind the rows', async () => {
+      // Vitamin D has a reference target and an EFSA upper limit (data/rdi.ts).
+      await log.add({
+        ...entry(midday(-1), 1800),
+        totals: {
+          energy: { amount: 1800, bySource: { 'off-packaging': 1800 }, missing: 0 },
+          vitaminD: { amount: 5, bySource: { user: 5 }, missing: 0 },
+        },
+      })
+      const wrapper = await renderRouted()
+
+      expect(named(wrapper)).toEqual(['off', 'efsa', 'eu-1169'])
+      expect(wrapper.find('.sources a[href="/settings#data-sources"]').exists()).toBe(true)
+    })
+
+    it('cites nothing for a goal of the user’s own', async () => {
+      await nutrientGoals.put({ nutrient: 'energy', target: 2500 })
+      await log.add(entry(midday(-1), 1800))
+      const wrapper = await renderRouted()
+
+      // Energy is the only measured row, and it is compared against the goal.
+      expect(wrapper.find('.sources').exists()).toBe(false)
     })
   })
 })
