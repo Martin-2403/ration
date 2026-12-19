@@ -572,9 +572,15 @@ interface LabResult {
 - Native `BarcodeDetector` is **not supported on iOS/Safari** (all iOS browsers are
   WebKit) and fails silently there. Do not depend on it.
 - Feature-detect it as a **fast path** on Android/Chrome; ship a **JS/WASM decoder**
-  as the real cross-platform path (`@zxing/browser`, or ZBar-via-WASM if pure-JS is
-  too slow on older iPhones), over `getUserMedia` with `facingMode: environment`.
-- **[verify]** library maintenance status at implementation time.
+  as the real cross-platform path — `barcode-detector`, a `BarcodeDetector` ponyfill
+  over `zxing-wasm` (decided in #7) — over `getUserMedia` with `facingMode:
+  environment`. The `.wasm` is bundled and precached, never fetched from a CDN at
+  scan time (§13). A photo through the system picker is the fallback when the
+  camera cannot be had.
+- **[resolved 2026-12-18, #173]** Maintenance status: `barcode-detector` 3.2.6 and
+  `zxing-wasm` 3.1.9, both MIT, both released 2026-12-11, each the seventh release
+  since mid-2026; neither repository is archived, and each has one open issue, its
+  dependency dashboard (npm registry, GitHub).
 
 ---
 
@@ -909,7 +915,7 @@ Out of scope for MVP: e2e and visual-regression testing.
   Derivative Database that is *publicly* used, which the local cache is not
   (§4.5(c)); displayed figures are a Produced Work and need attribution (§4.3).
   The attribution surface is #78.
-- **[verify]** Barcode library maintenance status at build time.
+- **[resolved 2026-12-18, #173]** Barcode library maintenance status, in §12.
 - **[verify]** Browser storage eviction rules, iOS/WebKit and Chrome, installed vs
   not (§10).
 - **[verify]** Current recommended PBKDF2 iteration count (§10) — a moving target;

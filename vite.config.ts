@@ -30,7 +30,11 @@ export default defineConfig({
         // rendering in a fallback font offline. Only the latin subsets are
         // precached: the variable font ships cyrillic and greek too, and §14
         // scopes this app to German and English.
-        globPatterns: ['**/*.{js,css,html,ico,png,svg}', '**/*latin*.woff2'],
+        //
+        // wasm is the barcode decoder (#173). It is served from here rather than
+        // jsDelivr so scanning works offline (§13); about 0.96 MB raw, under
+        // Workbox's 2 MiB per-file precache limit, so that limit stays default.
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm}', '**/*latin*.woff2'],
       },
       manifest: {
         name: 'Ration',
