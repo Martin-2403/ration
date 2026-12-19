@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 import DaySummary from '../components/DaySummary.vue'
 import DayLog from '../components/DayLog.vue'
 import SourcesLine from '../components/SourcesLine.vue'
-import { DECLARATION_NUTRIENTS } from '../data/nutrients'
+import { DECLARATION_NUTRIENTS, type NutrientTotal } from '../data/nutrients'
 import type { ShownFigure } from '../data-sources'
 import { useLogStore } from '../stores/log'
 
@@ -20,18 +20,25 @@ const heading = computed(() =>
       }),
 )
 
+/** An open entry editor's kcal preview, which is worked out from the food as cached now. */
+const editing = ref<NutrientTotal>()
+
 /**
  * The figures this screen shows, for the sources footer (#78): the summary's
- * declaration rows, which the entries' kcal are part of. No targets here, so
- * intake alone — nothing on this screen is compared against a reference.
+ * declaration rows, which the entries' kcal are part of, and an open editor's
+ * preview. No targets here, so intake alone — nothing on this screen is
+ * compared against a reference.
  */
 const shown = computed<ShownFigure[]>(() =>
   store.loading
     ? []
-    : DECLARATION_NUTRIENTS.flatMap((key) => {
-        const intake = store.dayTotals[key]
-        return intake ? [{ intake }] : []
-      }),
+    : [
+        ...DECLARATION_NUTRIENTS.flatMap((key) => {
+          const intake = store.dayTotals[key]
+          return intake ? [{ intake }] : []
+        }),
+        ...(editing.value ? [{ intake: editing.value }] : []),
+      ],
 )
 </script>
 
@@ -56,7 +63,7 @@ const shown = computed<ShownFigure[]>(() =>
          inheriting whichever day this screen happens to show (#61). -->
     <RouterLink class="log" to="/log">Log something</RouterLink>
 
-    <DayLog :entries="store.entries" @remove="store.removeEntry" />
+    <DayLog :entries="store.entries" @remove="store.removeEntry" @editing="editing = $event" />
 
     <SourcesLine :figures="shown" />
   </div>

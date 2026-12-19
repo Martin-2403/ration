@@ -20,7 +20,7 @@
  *
  * Static text and links only — nothing here fetches anything (§10).
  */
-import type { ResolvedTarget, NutrientTotal } from './data/nutrients'
+import type { NutrientTotal, NutrientValue, ResolvedTarget } from './data/nutrients'
 import { hasNoData } from './nutrient-display'
 import { DBCL_URL, ODBL_URL, OFF_SITE_URL } from './off'
 
@@ -50,6 +50,20 @@ export interface ShownFigure {
   /** The upper limit as shown, scaled the same way. */
   limit?: number
   origin?: ResolvedTarget['origin']
+}
+
+/**
+ * A single value on screen — a food's per-100 g figure, a slot's kcal — in the
+ * shape `sourcesFor` reads. A known value is one contributor of its source; an
+ * `unknown` one is a contributor with no data, never a zero from anywhere (§3).
+ */
+export function shownValue(value: NutrientValue | undefined): ShownFigure[] {
+  if (!value) return []
+  if (value.source === 'unknown') return [{ intake: { amount: 0, bySource: {}, missing: 1 } }]
+
+  return [
+    { intake: { amount: value.value, bySource: { [value.source]: value.value }, missing: 0 } },
+  ]
 }
 
 /**

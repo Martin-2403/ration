@@ -4,6 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import type { NutrientTotal, Source } from '../../data/nutrients'
 import { db, foods } from '../../db'
 import type { StoredLogEntry } from '../../types'
 import EntryEditor from '../EntryEditor.vue'
@@ -178,7 +179,10 @@ describe('EntryEditor', () => {
 
       // Surfaced, not prevented: §9 allows the rewrite the user asked for.
       expect(
-        wrapper.findAll('button').find((b) => b.text() === 'Save')!.attributes('disabled'),
+        wrapper
+          .findAll('button')
+          .find((b) => b.text() === 'Save')!
+          .attributes('disabled'),
       ).toBeUndefined()
     })
 
@@ -190,6 +194,30 @@ describe('EntryEditor', () => {
       // saving replaces what this contributed with nothing at all.
       expect(wrapper.find('.warning').text()).toContain('no longer exists')
       expect(wrapper.find('.warning').text()).toContain('no data')
+    })
+  })
+
+  describe('kcal preview for the sources line (#78)', () => {
+    it.each<[Source, Source | undefined]>([
+      ['off-packaging', 'off-packaging'],
+      ['user', 'user'],
+    ])('passes up the preview of a %s food', async (source, expected) => {
+      await foods.put({ id: 'apple', name: 'Apple', per100g: { energy: { value: 52, source } } })
+      const wrapper = await render(entry(100))
+      await wrapper.find('input').setValue('200')
+
+      const shown = wrapper.emitted('shown')!
+      const last = shown[shown.length - 1]![0] as NutrientTotal
+      expect(Object.keys(last.bySource)).toEqual([expected])
+      expect(last.amount).toBe(104)
+    })
+
+    it('withdraws it when the editor closes', async () => {
+      const wrapper = await render()
+      wrapper.unmount()
+
+      const shown = wrapper.emitted('shown')!
+      expect(shown[shown.length - 1]).toEqual([undefined])
     })
   })
 })

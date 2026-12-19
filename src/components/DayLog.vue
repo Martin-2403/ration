@@ -2,6 +2,7 @@
 import { Trash2 } from '@lucide/vue'
 import { ref } from 'vue'
 
+import type { NutrientTotal } from '../data/nutrients'
 import { formatAmount, hasNoData } from '../nutrient-display'
 import type { LogEntry, StoredLogEntry } from '../types'
 import EditCloseIcon from './EditCloseIcon.vue'
@@ -10,7 +11,11 @@ import IconAction from './IconAction.vue'
 
 const { entries } = defineProps<{ entries: LogEntry[] }>()
 
-const emit = defineEmits<{ remove: [id: number] }>()
+const emit = defineEmits<{
+  remove: [id: number]
+  /** The open editor's kcal preview, passed up for the sources line (#78). */
+  editing: [energy: NutrientTotal | undefined]
+}>()
 
 const editingId = ref<number | null>(null)
 
@@ -70,6 +75,7 @@ const stored = (entry: LogEntry) => entry as StoredLogEntry
           v-if="editingId === entry.id"
           :entry="stored(entry)"
           @done="editingId = null"
+          @shown="emit('editing', $event)"
         />
       </li>
     </ul>

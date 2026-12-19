@@ -7,7 +7,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { SEED_TEMPLATES } from '../../data/foods'
-import { db } from '../../db'
+import type { Source } from '../../data/nutrients'
+import { db, foods } from '../../db'
+import router from '../../router'
 import { useLogStore } from '../../stores/log'
 import MealBuilder from '../MealBuilder.vue'
 
@@ -146,5 +148,34 @@ describe('MealBuilder', () => {
     await vi.waitFor(() =>
       expect((amountFields(wrapper)[0]!.element as HTMLInputElement).value).toBe('50'),
     )
+  })
+
+  describe('sources line (#78)', () => {
+    /** Porridge with its fixed base swapped for a stored food. */
+    const withBase = (foodId: string) => ({
+      ...porridge,
+      slots: porridge.slots.map((slot) =>
+        slot.id === 'base' ? { ...slot, options: [foodId], defaultOptionId: foodId } : slot,
+      ),
+    })
+
+    it.each<[Source, boolean]>([
+      ['off-packaging', true],
+      ['user', false],
+    ])('names Open Food Facts for a %s food in a slot: %s', async (source, named) => {
+      await foods.put({
+        id: 'muesli',
+        name: 'Muesli',
+        per100g: { energy: { value: 360, source } },
+      })
+      const wrapper = mount(MealBuilder, {
+        props: { template: withBase('muesli') },
+        global: { plugins: [router] },
+      })
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('180 kcal')
+      expect(wrapper.find('[data-source="off"]').exists()).toBe(named)
+    })
   })
 })

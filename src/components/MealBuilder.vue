@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 import { useMeal } from '../composables/useMeal'
+import { shownValue } from '../data-sources'
 import { formatAmount } from '../nutrient-display'
 import { useLogStore } from '../stores/log'
 import type { NewMealTemplate } from '../types'
+import SourcesLine from './SourcesLine.vue'
 
 const { template, eatenAt } = defineProps<{
   template: NewMealTemplate
@@ -28,6 +30,12 @@ const emit = defineEmits<{
 
 const store = useLogStore()
 const draft = useMeal(template)
+
+/** The kcal on screen — each slot's and the meal's — for the sources line (#78). */
+const shown = computed(() => [
+  ...draft.slotNutrients.value.flatMap((nutrients) => shownValue(nutrients.energy)),
+  ...(draft.totals.value.energy ? [{ intake: draft.totals.value.energy }] : []),
+])
 
 /**
  * True while the write is in flight.
@@ -131,6 +139,8 @@ async function logMeal() {
         Log meal
       </button>
     </div>
+
+    <SourcesLine class="sources-line" :figures="shown" />
   </section>
 </template>
 
@@ -140,6 +150,10 @@ async function logMeal() {
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
   padding: var(--space-5);
+}
+
+.sources-line {
+  margin-top: var(--space-4);
 }
 
 .slot {
