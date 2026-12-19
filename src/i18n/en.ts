@@ -82,6 +82,65 @@ export const en = {
     scanAgain: 'Scan another',
     byHand: 'Enter the food by hand',
   },
+  /** What follows a scan: the lookup, then logging what it found (#174). */
+  scanResult: {
+    looking: 'Looking up barcode {barcode}…',
+    barcode: 'Barcode',
+    per100g: 'Per 100 g',
+    noData: 'No data',
+    estimated: 'est.',
+    estimatedLegend: 'est. — estimated by Open Food Facts from the ingredients',
+    missing:
+      'No data for {missing} of {tracked} tracked nutrients. They are logged as no data, never as zero.',
+    eaten: 'Eaten',
+    needsAmount: 'Needs an amount before it can be logged.',
+    log: 'Log it',
+    tryAgain: 'Try again',
+    byHand: 'Enter it by hand',
+    // Logging it would count as nothing eaten (§3).
+    allUnknown:
+      'No nutrition values are known for {name}, so it cannot be logged. Enter its values by hand; the food is saved with this barcode.',
+    notFound:
+      'Open Food Facts has no product with this barcode, so it cannot be logged. Enter it by hand; the food is saved with this barcode, so the next scan finds it.',
+    /** Nothing cached, and OFF could not be asked or understood. */
+    failure: {
+      offline:
+        'You are offline, and this barcode is not saved on this device. Try again when you are online, or enter the food by hand.',
+      'rate-limited':
+        'Open Food Facts allows only a few lookups a minute, and they are used up. Try again after {time}, or enter the food by hand.',
+      'network-error':
+        'Open Food Facts could not be reached. Check the connection and try again, or enter the food by hand.',
+      rejected:
+        'Open Food Facts refused the lookup (HTTP {status}). Try again later, or enter the food by hand.',
+      'invalid-response':
+        'Open Food Facts sent an answer that could not be read. Try again, or enter the food by hand.',
+      error: 'The lookup failed on this device. Try again, or enter the food by hand.',
+    },
+    /** A food was found, but some of its values could not be fetched now. */
+    incomplete: {
+      offline:
+        'Some values could not be fetched while offline. Scanning it again online fills them.',
+      'rate-limited':
+        'Some values could not be fetched: the lookup limit is used up until {time}. Scanning it again after that fills them.',
+      'network-error':
+        'Some values could not be fetched: Open Food Facts could not be reached. A later scan asks again.',
+      rejected:
+        'Some values could not be fetched: Open Food Facts refused the lookup (HTTP {status}). A later scan asks again.',
+      'invalid-response':
+        'Some values could not be fetched: Open Food Facts sent an answer that could not be read. A later scan asks again.',
+      'unreadable-nutrition':
+        'Open Food Facts states this product’s nutrition in a form the app cannot read, such as per serving or as prepared, so its values are missing.',
+    },
+    // In pieces around the two links: `t` returns text, and the notice's links
+    // sit mid-sentence (ODbL §4.3, #78).
+    attribution: {
+      before: 'Contains information from ',
+      off: 'Open Food Facts',
+      middle: ', available under the ',
+      odbl: 'Open Database License (ODbL)',
+      after: '.',
+    },
+  },
 }
 
 /** The shape every other locale has to match, and what types `t()`'s keys. */

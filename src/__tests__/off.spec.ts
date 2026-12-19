@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { NUTRIENTS, type NutrientKey, type Source } from '../data/nutrients'
-import { mapOffProduct, offProductUrl } from '../off'
+import { mapOffProduct, offProductPageUrl, offProductUrl } from '../off'
 import almondDrink from './fixtures/off/almond-drink-5411188112709.json'
 import cocaCola from './fixtures/off/coca-cola-5449000000996.json'
 import notFound from './fixtures/off/not-found-0000000000017.json'
@@ -71,6 +71,20 @@ describe('offProductUrl', () => {
       'https://world.openfoodfacts.org/api/v3.6/product/1%2F..%2Fx%3Fy' +
         '?fields=product_name,product_name_de,product_name_en,' +
         'serving_quantity,serving_quantity_unit,nutrition',
+    )
+  })
+})
+
+describe('offProductPageUrl', () => {
+  it('links the product page an attribution points to (#78)', () => {
+    expect(offProductPageUrl('3017620422003')).toBe(
+      'https://world.openfoodfacts.org/product/3017620422003',
+    )
+  })
+
+  it('cannot be steered off the product path by the barcode', () => {
+    expect(offProductPageUrl('1/../x?y')).toBe(
+      'https://world.openfoodfacts.org/product/1%2F..%2Fx%3Fy',
     )
   })
 })

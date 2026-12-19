@@ -142,6 +142,37 @@ describe('log store', () => {
     expect((await foods.get('apple'))?.name).toBe('Apple')
   })
 
+  it('logs a resolved food without storing it again (#174)', async () => {
+    const store = useLogStore()
+    // As the resolver stored it: energy from OFF, protein never asked.
+    await foods.put({
+      id: 'off-4000000000000',
+      name: 'Oat drink',
+      barcode: '4000000000000',
+      per100g: { energy: { value: 46, source: 'off-packaging' } },
+    })
+    const stored = await foods.get('off-4000000000000')
+
+    // As the resolver returned it: the unasked gap shown as unknown.
+    await store.logResolvedFood(
+      {
+        ...stored!,
+        per100g: { ...stored!.per100g, protein: { value: 0, source: 'unknown' } },
+      },
+      200,
+    )
+
+    await vi.waitFor(() => expect(store.entries).toHaveLength(1))
+    const logged = store.entries[0]!
+    expect(logged.templateId).toBeUndefined()
+    expect(logged.items).toEqual([{ kind: 'food', foodId: 'off-4000000000000', grams: 200 }])
+    expect(logged.totals.energy?.amount).toBeCloseTo(92, 6)
+    // The snapshot counts the unknown as missing, never as a zero intake (§3).
+    expect(logged.totals.protein).toEqual({ amount: 0, bySource: {}, missing: 1 })
+    // The stored food keeps its gap absent, so the next scan asks again (#171).
+    expect((await foods.get('off-4000000000000'))?.per100g.protein).toBeUndefined()
+  })
+
   it('does not bump updatedAt when an unchanged stored food is logged', async () => {
     const store = useLogStore()
     const apple = { id: 'apple', name: 'Apple', per100g: {} }

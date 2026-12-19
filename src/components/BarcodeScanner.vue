@@ -3,9 +3,9 @@
  * The barcode step: the live camera, a photo fallback, and what went wrong when
  * neither works (§12, #173).
  *
- * `decoded` is the seam to the rest of the app. For now the step ends by
- * showing what was read; #174 handles `decoded` in LogView, resolves the code
- * and logs it, and replaces that ending.
+ * `decoded` is the seam to the rest of the app: LogView moves on to the lookup
+ * and quick-log the moment it fires (#174), so the decoded ending below shows
+ * only where no host takes the code.
  *
  * No Back of its own: the host's labelled Back is the one control for the page
  * (#95), and leaving by it unmounts this, which stops the camera.

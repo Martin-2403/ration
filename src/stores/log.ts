@@ -85,7 +85,7 @@ export const useLogStore = defineStore('log', () => {
    * leave history unreadable, and §13 relies on stored foods to pin what has
    * been logged.
    *
-   * The same path takes a barcode-resolved food when that lands (#15).
+   * A barcode-resolved food goes through `logResolvedFood` instead.
    *
    * `timestamp` is when it was eaten, which is not always now: the log surface
    * can name an earlier day (§7, #61).
@@ -93,6 +93,21 @@ export const useLogStore = defineStore('log', () => {
   async function logFood(food: NewFood, grams: number, timestamp = Date.now()) {
     await saveFood(food)
 
+    return logResolvedFood(food, grams, timestamp)
+  }
+
+  /**
+   * Quick-log of a food `resolveBarcode` returned (#174): the entry and nothing
+   * else. The totals snapshot the food as shown, unknowns included (§9).
+   *
+   * The food is not stored again, because the resolver has already stored what
+   * it may. What it returns can differ from what it stored: a gap OFF was not
+   * heard on is shown as unknown but left absent so the next scan asks again
+   * (#171), and re-putting it would make that unknown permanent. A seed food is
+   * never copied into the store (§13). Every food it returns is findable by id
+   * either way, so the entry is never left pointing at nothing.
+   */
+  async function logResolvedFood(food: NewFood, grams: number, timestamp = Date.now()) {
     return log.add({
       name: food.name,
       timestamp,
@@ -146,6 +161,7 @@ export const useLogStore = defineStore('log', () => {
     logMeal,
     saveFood,
     logFood,
+    logResolvedFood,
     updateEntry,
     reviseEntry,
     removeEntry,
