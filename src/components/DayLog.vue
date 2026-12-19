@@ -22,6 +22,18 @@ const editingId = ref<number | null>(null)
 const time = (ts: number) =>
   new Date(ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
 
+/**
+ * Passes an editor's kcal preview up (#78). A closing editor's `undefined` is
+ * dropped when another editor is already open: switching from one entry's
+ * editor to an earlier one's mounts the new editor, which sends its preview,
+ * before the old one unmounts — and the old one's clear would then wipe it.
+ */
+function forwardShown(id: number, energy: NutrientTotal | undefined) {
+  if (energy === undefined && editingId.value !== null && editingId.value !== id) return
+
+  emit('editing', energy)
+}
+
 /** Entries always have an id once stored; narrowing it keeps the editor honest. */
 const stored = (entry: LogEntry) => entry as StoredLogEntry
 </script>
@@ -75,7 +87,7 @@ const stored = (entry: LogEntry) => entry as StoredLogEntry
           v-if="editingId === entry.id"
           :entry="stored(entry)"
           @done="editingId = null"
-          @shown="emit('editing', $event)"
+          @shown="forwardShown(entry.id!, $event)"
         />
       </li>
     </ul>
