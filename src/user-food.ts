@@ -13,6 +13,11 @@ export interface UserFoodInput {
   name: string
   /** Per-100g values, in each nutrient's canonical unit (§6). */
   per100g: Partial<Record<NutrientKey, number>>
+  /**
+   * The barcode a scan read, when hand entry was offered for it (#174). Stored
+   * so the next scan of the same package finds this food in the cache.
+   */
+  barcode?: string
 }
 
 export function buildUserFood(input: UserFoodInput, id: string = crypto.randomUUID()): NewFood {
@@ -37,7 +42,9 @@ export function buildUserFood(input: UserFoodInput, id: string = crypto.randomUU
         : { value: 0, source: 'unknown' }
   }
 
-  return { id, name: input.name.trim(), per100g }
+  const food: NewFood = { id, name: input.name.trim(), per100g }
+
+  return input.barcode === undefined ? food : { ...food, barcode: input.barcode }
 }
 
 /** What a surface collected for a revision: a name and the values it holds. */

@@ -23,6 +23,7 @@ import FoodPicker from '../components/FoodPicker.vue'
 import IconAction from '../components/IconAction.vue'
 import MealBuilder from '../components/MealBuilder.vue'
 import MealTemplateForm from '../components/MealTemplateForm.vue'
+import ScanResultStep from '../components/ScanResultStep.vue'
 import { dayTemplates, mealTemplates } from '../db'
 import { t } from '../i18n'
 import { localMiddayFromISODate, toISODate } from '../dates'
@@ -81,7 +82,8 @@ const choice = ref<
    * after: the form instance, and the unsaved day it holds, is kept.
    */
   | { kind: 'day-form'; draft?: NewDayTemplate; existing?: boolean; sub?: DayFormSub }
-  | { kind: 'food' }
+  /** Hand entry; `barcode` when a scan could not log, so the food is saved with it (#174). */
+  | { kind: 'food'; barcode?: string }
   | { kind: 'stored' }
   /** Cloning or correcting: pick a source, then the form prefilled from it (#51). */
   | { kind: 'variation'; source?: Food }
@@ -92,8 +94,10 @@ const choice = ref<
    * is the food picker for one slot (#130), as for the day form.
    */
   | { kind: 'meal-form'; draft?: NewMealTemplate; sub?: MealFormSub }
-  /** The camera and photo scanner (#173); #174 adds what follows a decode. */
+  /** The camera and photo scanner (#173). */
   | { kind: 'scan' }
+  /** A decoded barcode: its lookup, then logging what it found (#174). */
+  | { kind: 'scanned'; barcode: string }
   | undefined
 >()
 /**
@@ -324,6 +328,7 @@ function parentOf(current: Choice): Choice | undefined {
   if (current.kind === 'template' || current.kind === 'meal-form') return { kind: 'meals' }
   if (current.kind === 'day' || current.kind === 'day-form') return { kind: 'days' }
   if (current.kind === 'variation' && current.source) return { kind: 'variation' }
+  if (current.kind === 'scanned') return { kind: 'scan' }
 
   return undefined
 }
@@ -353,6 +358,8 @@ const backLabel = computed(() => {
       return '← Back to the day'
     case 'variation':
       return '← Back to the foods'
+    case 'scan':
+      return '← Back to the scanner'
     default:
       return '← Back'
   }
@@ -437,7 +444,8 @@ async function correctFood(food: NewFood, settle: (saved: boolean) => void) {
   }
 }
 
-async function logFood(food: NewFood, grams: number) {
+/** `write` is the store call; a scanned food takes the one that does not re-store it. */
+async function logFood(food: NewFood, grams: number, write = store.logFood) {
   if (!validDate.value || writing.value) return
 
   writing.value = true
@@ -445,10 +453,28 @@ async function logFood(food: NewFood, grams: number) {
   try {
     // Same reasoning as backdatedTo: today falls through to the store's own
     // default, which stamps the write time rather than a stale one.
-    await store.logFood(food, grams, backdatedTo.value ?? Date.now())
+    await write(food, grams, backdatedTo.value ?? Date.now())
     finish(food.name)
   } finally {
     writing.value = false
+  }
+}
+
+/**
+ * A scanned food (#174): the entry only, since the resolver has already stored
+ * what it may (see `logResolvedFood`). Holds `busy` for the write so Back and
+ * the date cannot leave or change it mid-write (#117).
+ */
+async function logScanned(food: Food, grams: number) {
+  // A second call mid-write must not release the first one's hold below.
+  if (writing.value) return
+
+  busy.value = true
+
+  try {
+    await logFood(food, grams, store.logResolvedFood)
+  } finally {
+    busy.value = false
   }
 }
 </script>
@@ -756,9 +782,21 @@ async function logFood(food: NewFood, grams: number) {
 
         <!-- Hand entry is the existing form, reached as its own choice, so
              Back from it goes to the options like it does from there. -->
-        <BarcodeScanner v-else-if="choice.kind === 'scan'" @manual="choice = { kind: 'food' }" />
+        <BarcodeScanner
+          v-else-if="choice.kind === 'scan'"
+          @decoded="choice = { kind: 'scanned', barcode: $event.value }"
+          @manual="choice = { kind: 'food' }"
+        />
 
-        <FoodForm v-else @submit="logFood" />
+        <ScanResultStep
+          v-else-if="choice.kind === 'scanned'"
+          :barcode="choice.barcode"
+          :writing="writing"
+          @log="logScanned"
+          @manual="choice = { kind: 'food', barcode: $event }"
+        />
+
+        <FoodForm v-else :barcode="choice.barcode" @submit="logFood" />
       </template>
     </template>
   </div>

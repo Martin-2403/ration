@@ -11,6 +11,21 @@ describe('buildUserFood', () => {
     expect(food.per100g.energy).toEqual({ value: 52, source: 'user' })
   })
 
+  it('carries a scanned barcode, so the next scan finds the food (#174)', () => {
+    const food = buildUserFood(
+      { name: 'Oat drink', per100g: { energy: 46 }, barcode: '4000000000000' },
+      'fixed-id',
+    )
+
+    expect(food.barcode).toBe('4000000000000')
+  })
+
+  it('has no barcode key when none was scanned', () => {
+    const food = buildUserFood({ name: 'Apple', per100g: {} }, 'fixed-id')
+
+    expect('barcode' in food).toBe(false)
+  })
+
   it('records a blank field as unknown, not as zero', () => {
     const food = buildUserFood({ name: 'Apple', per100g: { energy: 52 } }, 'fixed-id')
 

@@ -37,6 +37,17 @@ export function offProductUrl(barcode: string): string {
 }
 
 /**
+ * The human-readable product page for `barcode`, which OFF's terms of use ask an
+ * attribution to link to when the data shown is for one product (#78).
+ */
+export function offProductPageUrl(barcode: string): string {
+  return `https://world.openfoodfacts.org/product/${encodeURIComponent(barcode)}`
+}
+
+/** The licence OFF's database is under, named in every notice (ODbL §4.3, #21). */
+export const ODBL_URL = 'https://opendatacommons.org/licenses/odbl/1-0/'
+
+/**
  * Registry key → the OFF nutrient ids that may fill it, in order of preference.
  *
  * Ids are from OFF's nutrients taxonomy, `taxonomies/nutrients.txt` in
