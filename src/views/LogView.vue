@@ -14,6 +14,7 @@ import { Copy, Pencil, Trash2 } from '@lucide/vue'
 import { computed, onMounted, ref, watch } from 'vue'
 
 import { useStepHistory } from '../composables/useStepHistory'
+import BarcodeScanner from '../components/BarcodeScanner.vue'
 import BackupNudge from '../components/BackupNudge.vue'
 import DayRunner from '../components/DayRunner.vue'
 import DayTemplateForm from '../components/DayTemplateForm.vue'
@@ -23,6 +24,7 @@ import IconAction from '../components/IconAction.vue'
 import MealBuilder from '../components/MealBuilder.vue'
 import MealTemplateForm from '../components/MealTemplateForm.vue'
 import { dayTemplates, mealTemplates } from '../db'
+import { t } from '../i18n'
 import { localMiddayFromISODate, toISODate } from '../dates'
 import { cloneDayTemplate, daysUsingMeal, listDayTemplates } from '../day-templates'
 import { useLogStore } from '../stores/log'
@@ -90,6 +92,8 @@ const choice = ref<
    * is the food picker for one slot (#130), as for the day form.
    */
   | { kind: 'meal-form'; draft?: NewMealTemplate; sub?: MealFormSub }
+  /** The camera and photo scanner (#173); #174 adds what follows a decode. */
+  | { kind: 'scan' }
   | undefined
 >()
 /**
@@ -510,6 +514,12 @@ async function logFood(food: NewFood, grams: number) {
           </button>
         </li>
         <li>
+          <button type="button" class="option-link" @click="choice = { kind: 'scan' }">
+            {{ t('scanner.option') }}
+            <span class="detail">{{ t('scanner.optionDetail') }}</span>
+          </button>
+        </li>
+        <li>
           <!-- Above hand entry on purpose: reaching for the form first is what
                fills the cache with copies of the same apple (#40). -->
           <button type="button" class="option-link" @click="choice = { kind: 'stored' }">
@@ -743,6 +753,10 @@ async function logFood(food: NewFood, grams: number) {
           @updated="updatedTemplate"
           @busy="busy = $event"
         />
+
+        <!-- Hand entry is the existing form, reached as its own choice, so
+             Back from it goes to the options like it does from there. -->
+        <BarcodeScanner v-else-if="choice.kind === 'scan'" @manual="choice = { kind: 'food' }" />
 
         <FoodForm v-else @submit="logFood" />
       </template>

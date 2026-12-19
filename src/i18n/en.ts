@@ -48,6 +48,40 @@ export const en = {
     molybdenum: 'Molybdenum',
     iodine: 'Iodine',
   } satisfies Record<NutrientKey, string>,
+  /** The barcode step on the Log page (#173). */
+  scanner: {
+    option: 'A food with a barcode',
+    optionDetail: 'Scan it, or use a photo of it',
+    videoLabel: 'Camera view for scanning a barcode',
+    hint: 'Hold the barcode inside the frame. It is read as soon as it is sharp.',
+    status: {
+      idle: 'The camera is off.',
+      starting: 'Starting the camera…',
+      scanning: 'Looking for a barcode…',
+      reading: 'Reading the photo…',
+      decoded: 'Found {format} barcode {value}.',
+    },
+    error: {
+      insecure:
+        'The camera only works over a secure (https) connection, and this page is not using one. Use a photo instead.',
+      unsupported: 'This browser cannot use the camera here. Use a photo instead.',
+      denied:
+        'Camera access is not allowed. Allow it in the browser’s site settings and try again, or use a photo instead.',
+      'no-camera': 'No camera was found. Use a photo instead.',
+      'stream-failed':
+        'The camera would not start. Another app may be using it — close it and try again, or use a photo instead.',
+      decoder: 'The barcode reader could not be loaded. Try again, or enter the food by hand.',
+      'no-barcode':
+        'No barcode could be read in that photo. Try one that is closer and sharp, or use the camera.',
+    },
+    barcode: 'Barcode',
+    format: 'Format',
+    startCamera: 'Start the camera',
+    retryCamera: 'Try the camera again',
+    photo: 'Take or choose a photo',
+    scanAgain: 'Scan another',
+    byHand: 'Enter the food by hand',
+  },
 }
 
 /** The shape every other locale has to match, and what types `t()`'s keys. */

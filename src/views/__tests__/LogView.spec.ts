@@ -13,6 +13,17 @@ import { useLogStore } from '../../stores/log'
 import LogView from '../LogView.vue'
 
 /**
+ * The scanner's decoder, replaced for the whole file: jsdom cannot run the
+ * WASM, and the barcode step's own states are BarcodeScanner.spec's concern.
+ */
+const decoder = vi.hoisted(() => ({ detect: vi.fn().mockResolvedValue([]) }))
+
+vi.mock('../../barcode-decoder', () => ({
+  SCAN_FORMATS: ['ean_13', 'ean_8', 'upc_a', 'upc_e'],
+  createDetector: () => Promise.resolve(decoder),
+}))
+
+/**
  * Unmounted after each test: a view left mounted keeps its popstate listener
  * (#119), and a stale one reacts to history moves made by the next test's view.
  */
@@ -121,12 +132,13 @@ describe('LogView', () => {
     expect(optionNamed(wrapper, 'A meal')).toBeDefined()
     // The entries name a couple of their contents in the summary, so asserting
     // the absence of "Porridge" would only be catching that text. The count is
-    // the claim: five entries, however many templates exist.
-    expect(wrapper.findAll('.options button')).toHaveLength(5)
+    // the claim: six entries, however many templates exist.
+    expect(wrapper.findAll('.options button')).toHaveLength(6)
     expect(optionNamed(wrapper, 'A meal').text()).toContain('1 saved · Porridge')
     expect(optionNamed(wrapper, 'A food you have already')).toBeDefined()
     expect(optionNamed(wrapper, 'A variation of a food')).toBeDefined()
     expect(optionNamed(wrapper, 'A food by hand')).toBeDefined()
+    expect(optionNamed(wrapper, 'A food with a barcode')).toBeDefined()
   })
 
   it('says a day has to be built before there is one to run', async () => {
@@ -1142,6 +1154,14 @@ describe('LogView', () => {
         label: top,
         then: undefined,
       },
+      {
+        name: 'the barcode scanner',
+        open: async (wrapper) => {
+          await optionNamed(wrapper, 'A food with a barcode').trigger('click')
+        },
+        label: top,
+        then: undefined,
+      },
     ]
 
     it.each(surfaces)('offers one back at $name, named for where it goes', async (surface) => {
@@ -1979,6 +1999,87 @@ describe('LogView', () => {
         vi.restoreAllMocks()
       })
     })
+  })
+
+  describe('the barcode step (#173)', () => {
+    const track = { stop: vi.fn() }
+
+    beforeEach(async () => {
+      // Step entries an earlier test left on the shared history (#119) would
+      // otherwise turn this file's browser back into theirs.
+      const leftover = stepOf()
+      if (leftover > 0) {
+        const settled = new Promise((resolve) =>
+          window.addEventListener('popstate', resolve, { once: true }),
+        )
+        history.go(-leftover)
+        await settled
+      }
+
+      track.stop.mockClear()
+      vi.stubGlobal('isSecureContext', true)
+      Object.defineProperty(navigator, 'mediaDevices', {
+        value: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [track] }) },
+        configurable: true,
+      })
+      vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+      Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true })
+    })
+
+    const openScanner = async (wrapper: Awaited<ReturnType<typeof render>>) => {
+      await optionNamed(wrapper, 'A food with a barcode').trigger('click')
+      await flushPromises()
+    }
+
+    it('is one of the ways to log, and opens the camera', async () => {
+      const wrapper = await render()
+      await openScanner(wrapper)
+
+      expect(wrapper.find('video').exists()).toBe(true)
+      expect(wrapper.find('[data-test="scanner-status"]').text()).toBe('Looking for a barcode…')
+    })
+
+    it('stops the camera when Back returns to the Log page', async () => {
+      const wrapper = await render()
+      await openScanner(wrapper)
+      expect(track.stop).not.toHaveBeenCalled()
+
+      await buttonNamed(wrapper, '← Back to Log').trigger('click')
+      await flushPromises()
+
+      expect(track.stop).toHaveBeenCalled()
+      expect(wrapper.find('video').exists()).toBe(false)
+      expect(optionNamed(wrapper, 'A food with a barcode')).toBeDefined()
+    })
+
+    it('stops the camera on a browser back too', async () => {
+      const wrapper = await render()
+      await openScanner(wrapper)
+
+      history.back()
+
+      await vi.waitFor(() => expect(wrapper.find('video').exists()).toBe(false))
+      expect(track.stop).toHaveBeenCalled()
+    })
+
+    it('hands over to the existing hand-entry form', async () => {
+      const wrapper = await render()
+      await openScanner(wrapper)
+
+      await buttonNamed(wrapper, 'Enter the food by hand').trigger('click')
+      await flushPromises()
+
+      expect(track.stop).toHaveBeenCalled()
+      expect(wrapper.find('#food-name').exists()).toBe(true)
+      expect(backs(wrapper).map((back) => back.text())).toEqual(['← Back to Log'])
+    })
+
+    const backs = (wrapper: Awaited<ReturnType<typeof render>>) => wrapper.findAll('.back')
   })
 
   describe('backup prompt (#147)', () => {
