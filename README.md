@@ -27,6 +27,7 @@ Then open the URL Vite prints, normally http://localhost:5173/.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | dev server with hot module replacement |
+| `npm run dev:lan` | dev server over HTTPS on the local network, for the camera on a phone; accept the self-signed certificate once |
 | `npm run build` | type-check, then production build into `dist/` |
 | `npm run build-only` | production build without the type-check — what CI runs |
 | `npm run preview` | serve the built `dist/` locally |
