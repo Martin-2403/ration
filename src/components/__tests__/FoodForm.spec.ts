@@ -45,6 +45,30 @@ describe('FoodForm', () => {
     expect(food.per100g.energy).toEqual({ value: 52, source: 'user' })
   })
 
+  it('shows a scanned barcode and saves the food with it (#174)', async () => {
+    const wrapper = mount(FoodForm, { props: { barcode: '4000000000000' } })
+    expect(wrapper.find('[data-test="food-barcode"]').text()).toBe('4000000000000')
+    // Shown, not editable: it is what the next scan looks the food up by.
+    expect(wrapper.find('[data-test="food-barcode"]').element.tagName).not.toBe('INPUT')
+
+    await fill(wrapper, { name: 'Oat drink', grams: '250', energy: '46' })
+    await wrapper.find('form').trigger('submit')
+
+    const [food] = wrapper.emitted('submit')![0] as [NewFood, number]
+    expect(food.barcode).toBe('4000000000000')
+  })
+
+  it('carries no barcode when none was scanned', async () => {
+    const wrapper = mount(FoodForm)
+    expect(wrapper.find('[data-test="food-barcode"]').exists()).toBe(false)
+
+    await fill(wrapper, { name: 'Apple', grams: '150' })
+    await wrapper.find('form').trigger('submit')
+
+    const [food] = wrapper.emitted('submit')![0] as [NewFood, number]
+    expect(food).not.toHaveProperty('barcode')
+  })
+
   it('records fields left blank as unknown rather than zero', async () => {
     const wrapper = mount(FoodForm)
     await fill(wrapper, { name: 'Apple', grams: '150', energy: '52' })

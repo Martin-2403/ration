@@ -8,12 +8,17 @@ import { parseAmount } from '../parse-amount'
 import type { NewFood } from '../types'
 import { buildUserFood, reviseFood } from '../user-food'
 
-const { source } = defineProps<{
+const { source, barcode } = defineProps<{
   /**
    * A food to start from (#51). Present for a clone or a correction, absent
    * when entering something new.
    */
   source?: NewFood
+  /**
+   * A scanned barcode the lookup could not log (#174). The new food is saved
+   * with it, so the next scan of the package finds it in the cache.
+   */
+  barcode?: string
 }>()
 
 const emit = defineEmits<{
@@ -154,7 +159,7 @@ function editedFood(id?: string): NewFood {
   // be erased (§3, #51).
   return source
     ? reviseFood(source, { name: name.value, asked: keys, per100g }, id ?? crypto.randomUUID())
-    : buildUserFood({ name: name.value, per100g })
+    : buildUserFood({ name: name.value, per100g, ...(barcode === undefined ? {} : { barcode }) })
 }
 
 function reset() {
@@ -207,6 +212,13 @@ function saveOnly() {
              amount only when something is being logged (#93). -->
         <template v-if="source">Eaten is only needed to log, not to update a food.</template>
       </p>
+
+      <!-- Shown, not editable: it is what the scan read, and what the next
+           scan of the package looks the food up by. -->
+      <div v-if="barcode" class="row">
+        <span class="label">Barcode</span>
+        <span class="barcode" data-test="food-barcode">{{ barcode }}</span>
+      </div>
 
       <div class="row">
         <label for="food-name">Name</label>
@@ -321,11 +333,18 @@ function saveOnly() {
   margin-top: var(--space-4);
 }
 
-label {
+label,
+.label {
   color: var(--ink-soft);
   font-size: var(--text-caption);
   letter-spacing: var(--tracking-eyebrow);
   text-transform: uppercase;
+}
+
+/* A figure read digit by digit against the package. */
+.barcode {
+  font-feature-settings: var(--figures-tabular);
+  overflow-wrap: anywhere;
 }
 
 input {
