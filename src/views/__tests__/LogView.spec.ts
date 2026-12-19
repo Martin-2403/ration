@@ -18,8 +18,50 @@ import LogView from '../LogView.vue'
  */
 const mounted: Array<{ unmount: () => void }> = []
 
-afterEach(() => {
+/**
+ * jsdom's session history (the reference is jsdom 29's SessionHistory) runs
+ * every history.go as two queued tasks and fires the popstate inside the
+ * second, so an empty queue means no traversal is still on its way. There is
+ * no public way to ask; failing loudly beats waiting on nothing if jsdom
+ * renames it.
+ */
+const traversalsPending = () => {
+  const queue = (window as unknown as { _sessionHistory?: { _historyTraversalQueue?: Set<unknown> } })
+    ._sessionHistory?._historyTraversalQueue
+  if (!queue) throw new Error("jsdom's history traversal queue has moved")
+  return queue.size
+}
+
+const nextPopstate = () =>
+  new Promise<void>((resolve) =>
+    window.addEventListener('popstate', () => resolve(), { once: true }),
+  )
+
+/**
+ * The tests share one window, so whatever history a test leaves is the next
+ * one's starting point. A view mounted on a step entry rewinds it (#119) and
+ * holds its own pushes until that lands, so a step read straight after a click
+ * read the stale entry in a few runs out of ten. And a rewind still in flight at
+ * the end of a test would land in the next one, under a view that never
+ * started it. So: let the last traversal land, then return to the route's own
+ * entry, and only then start the next test.
+ */
+async function resetHistory() {
+  await vi.waitFor(() => expect(traversalsPending()).toBe(0))
+
+  const step = history.state?.rationStep ?? 0
+  if (step > 0) {
+    const popped = nextPopstate()
+    history.go(-step)
+    await popped
+  }
+  expect(history.state?.rationStep ?? 0).toBe(0)
+}
+
+afterEach(async () => {
+  // First, so no view hears the rewind below and steps back in response.
   mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+  await resetHistory()
 })
 
 const render = async () => {
